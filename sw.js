@@ -1,5 +1,5 @@
 
-/* Unimaid Live Service Worker */
+/* UNIMAID LIVE SERVICE WORKER */
 
 self.addEventListener('install', event => {
   self.skipWaiting();
@@ -9,9 +9,9 @@ self.addEventListener('activate', event => {
   event.waitUntil(self.clients.claim());
 });
 
-/* Keep the app installable without offline caching */
+/* Keep the app installable. No offline caching for now. */
 self.addEventListener('fetch', event => {
-  // No caching for now.
+  // No caching.
 });
 
 /* Handle notification clicks */
@@ -29,6 +29,8 @@ self.addEventListener('notificationclick', event => {
       return;
     }
 
-    await self.clients.openWindow(self.registration.scope);
+    await self.clients.openWindow(
+      self.registration.scope
+    );
   })());
 });
