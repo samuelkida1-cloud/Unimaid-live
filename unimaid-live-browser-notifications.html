@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#061526">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Unimaid Live">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Unimaid Live</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --blue:#1E9BE0; --yellow:#FFD60A; --flame:#FF5A1F; --green:#2E8B3D;
+  --radius:20px;
+}
+[data-theme="dark"]{
+  --bg1:#061526; --bg2:#0B2A4A;
+  --glow1:rgba(30,155,224,.45); --glow2:rgba(255,214,10,.16);
+  --glass:rgba(255,255,255,.08); --glass-strong:rgba(10,30,52,.72);
+  --edge:rgba(255,255,255,.18); --shine:rgba(255,255,255,.28);
+  --text:#F2F7FC; --muted:#9DB4CC;
+  --primary:#1E9BE0; --primary2:#5CC0F5; --on-primary:#04121f;
+  --field:rgba(255,255,255,.07); --shadow:0 10px 40px rgba(0,0,0,.35);
+  --err:#FF8A5C; --ok:#5FD07A;
+}
+[data-theme="light"]{
+  --bg1:#EAF5FF; --bg2:#FFFFFF;
+  --glow1:rgba(30,155,224,.30); --glow2:rgba(255,214,10,.30);
+  --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.85);
+  --edge:rgba(255,255,255,.9); --shine:rgba(255,255,255,1);
+  --text:#0B1F33; --muted:#4B6580;
+  --primary:#0F7FC4; --primary2:#2BA6EA; --on-primary:#ffffff;
+  --field:rgba(11,31,51,.06); --shadow:0 10px 36px rgba(15,80,140,.16);
+  --err:#C23A0B; --ok:#1E7A31;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--text); line-height:1.45;
+  background:
+    radial-gradient(520px 420px at 12% 8%,var(--glow1),transparent 70%),
+    radial-gradient(460px 380px at 92% 30%,var(--glow2),transparent 70%),
+    radial-gradient(520px 460px at 30% 100%,var(--glow1),transparent 70%),
+    linear-gradient(160deg,var(--bg1),var(--bg2));
+  background-attachment:fixed;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.glass{
+  background:var(--glass);
+  border:1px solid var(--edge);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow), inset 0 1px 0 var(--shine);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:var(--glass-strong)}
+}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+
+/* ---------- Auth ---------- */
+.auth-wrap{max-width:440px;margin:0 auto;padding:22px 16px 40px}
+.brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin:14px 0 18px}
+.brand img{width:84px;height:84px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;
+  box-shadow:0 8px 28px rgba(30,155,224,.45), 0 0 0 3px var(--yellow)}
+.brand h1{margin:12px 0 2px;font-size:1.9rem;letter-spacing:-.02em}
+.brand h1 span{color:var(--blue)}
+.brand p{margin:0;color:var(--muted);font-size:.95rem}
+.card{padding:20px 18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:18px;
+  background:var(--field);border-radius:14px}
+.seg button{border:0;background:transparent;padding:10px;border-radius:11px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--primary);color:var(--on-primary);box-shadow:0 4px 14px rgba(30,155,224,.4)}
+label{display:block;font-size:.88rem;font-weight:600;margin:12px 0 6px}
+input[type=email],input[type=password],input[type=text]{
+  width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--edge);
+  background:var(--field);color:var(--text);font:inherit;font-size:1rem}
+input::placeholder{color:var(--muted);opacity:.8}
+.hint{font-size:.8rem;margin-top:5px;min-height:1.1em;color:var(--muted)}
+.hint.ok{color:var(--ok)} .hint.bad{color:var(--err)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;font-size:.84rem;color:var(--muted)}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--blue);flex:none}
+.btn{width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;font-weight:700;font-size:1rem;
+  color:var(--on-primary);background:linear-gradient(135deg,var(--primary),var(--primary2));
+  box-shadow:0 8px 22px rgba(30,155,224,.4), inset 0 1px 0 rgba(255,255,255,.4)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:var(--field);color:var(--text);box-shadow:none;border:1px solid var(--edge)}
+.link{background:none;border:0;color:var(--primary);font-weight:600;padding:8px 0;margin-top:6px;width:100%;text-align:center}
+.msg{margin-top:14px;padding:11px 13px;border-radius:12px;font-size:.9rem;display:none}
+.msg.show{display:block}
+.msg.err{background:rgba(255,90,31,.14);color:var(--err);border:1px solid rgba(255,90,31,.4)}
+.msg.good{background:rgba(46,139,61,.16);color:var(--ok);border:1px solid rgba(46,139,61,.45)}
+.theme-float{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:5}
+.icon-btn{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--edge);background:var(--glass)}
+@supports (backdrop-filter:blur(1px)){.icon-btn{backdrop-filter:blur(14px)}}
+
+/* ---------- Stories ---------- */
+.story-strip{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:4px;scrollbar-width:thin}
+.story-person{flex:0 0 72px;width:72px;border:0;background:transparent;padding:0;text-align:center;color:var(--text);font-size:.75rem;overflow:hidden}
+.story-ring{width:62px;height:62px;border-radius:50%;padding:3px;margin:0 auto 5px;background:linear-gradient(135deg,#ffb000,#ff3b75,#9b45ff);display:grid;place-items:center}
+.story-ring.seen{background:var(--muted)}.story-ring img,.story-ring .story-initial{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid var(--bg1);background:var(--primary);display:grid;place-items:center;color:white;font-weight:800;font-size:1.2rem}
+.story-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.story-add .story-ring{background:var(--field);border:1px dashed var(--primary)}
+.story-add .story-initial{font-size:1.8rem;background:transparent;color:var(--primary)}
+.story-viewer{position:relative;min-height:58vh;display:flex;align-items:center;justify-content:center;background:#05080d;border-radius:16px;overflow:hidden}
+.story-viewer img,.story-viewer video{max-width:100%;max-height:68vh;object-fit:contain}.story-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0;color:var(--muted);font-size:.85rem}
+.story-tools{display:flex;gap:8px}.story-tools .btn{margin-top:8px}
+.story-viewers{max-height:35vh;overflow:auto}.story-viewer-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--edge)}
+.admin-panel{max-width:900px;margin:0 auto}.admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.admin-stat{padding:12px;border:1px solid var(--edge);border-radius:14px;background:var(--field)}.admin-stat b{display:block;font-size:1.35rem}.admin-stat span{font-size:.78rem;color:var(--muted)}.admin-section{margin:16px 0;padding:14px;border:1px solid var(--edge);border-radius:16px;background:var(--field)}.admin-item{padding:12px 0;border-bottom:1px solid var(--edge)}.admin-item:last-child{border-bottom:0}.admin-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.admin-actions .btn{margin:0;padding:7px 10px;font-size:.82rem}.admin-tag{font-size:.75rem;color:var(--muted)}@media(max-width:520px){.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- App shell ---------- */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;margin:8px 8px 0;padding:8px 8px 6px}
+.topline{display:flex;align-items:center;gap:10px;padding:2px 6px 8px}
+.topline img{width:30px;height:30px;border-radius:50%;background:#fff;padding:2px;object-fit:contain}
+.topline strong{font-size:1.05rem;letter-spacing:-.01em;flex:1}
+.topline strong span{color:var(--blue)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tab{position:relative;border:0;background:transparent;padding:8px 2px 7px;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.7rem;font-weight:600;color:var(--muted)}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--primary);background:var(--field);box-shadow:inset 0 -3px 0 var(--yellow)}
+.badge{position:absolute;top:2px;right:18%;min-width:17px;height:17px;padding:0 4px;border-radius:9px;
+  background:var(--flame);color:#fff;font-size:.65rem;display:none;place-items:center}
+@media (max-width:340px){.tab span{display:none}}
+.page{max-width:640px;margin:0 auto;padding:14px 12px 40px}
+.empty{padding:26px 18px;text-align:center}
+.empty h2{margin:0 0 6px;font-size:1.15rem}
+.empty p{margin:0;color:var(--muted)}
+.me-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;font-weight:800;
+  background:linear-gradient(135deg,var(--blue),var(--green));color:#fff}
+.vbadge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:700;
+  background:var(--yellow);color:#1a1400}
+.vbadge.no{background:var(--field);color:var(--muted);border:1px solid var(--edge)}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.tab,.seg button{transition:transform .12s ease, background .2s ease}
+  .btn:active{transform:scale(.98)}
+}
+
+/* ---------- Gossips ---------- */
+.gfeed{max-width:640px;margin:0 auto}
+.gcard{padding:14px 14px 10px;margin-bottom:12px}
+.ghead{display:flex;align-items:center;gap:10px}
+.gav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none;
+  background:linear-gradient(135deg,var(--blue),var(--green))}
+.gav.anon{background:linear-gradient(135deg,#3b4a5c,#1b2633)}
+.gwho{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.gwho strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gtime{font-size:.78rem;color:var(--muted)}
+.gdel{border:1px solid var(--edge);background:var(--field);color:var(--err);border-radius:10px;padding:6px 10px;font-size:.8rem;font-weight:600}
+.gbody{margin:10px 0 4px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem}
+.gimgwrap{display:block;margin-top:8px;border-radius:14px;overflow:hidden;border:1px solid var(--edge)}
+.gimgwrap img{display:block;width:100%;max-height:420px;object-fit:cover;background:var(--field)}
+.gfoot{display:flex;gap:18px;margin-top:10px;padding-top:8px;border-top:1px solid var(--edge);color:var(--muted);font-size:.9rem}
+.gnew{position:sticky;top:calc(env(safe-area-inset-top,0px) + 120px);z-index:8;display:block;margin:0 auto 12px;
+  padding:9px 16px;border:0;border-radius:99px;font-weight:700;background:var(--yellow);color:#1a1400;
+  box-shadow:0 8px 22px rgba(255,214,10,.35)}
+.gstatus{text-align:center;color:var(--muted);padding:22px 0}
+.gmore{width:auto;padding:12px 22px;margin:6px auto 0;display:block}
+.fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;width:58px;height:58px;
+  border-radius:50%;border:0;background:var(--yellow);color:#1a1400;font-size:2rem;font-weight:700;line-height:1;
+  box-shadow:0 10px 28px rgba(255,214,10,.45), inset 0 1px 0 rgba(255,255,255,.6)}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));
+  border-radius:24px 24px 0 0;background:var(--glass-strong)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-head h2{margin:0;font-size:1.15rem}
+.x-btn{width:38px;height:38px;border-radius:50%;border:1px solid var(--edge);background:var(--field);font-size:1.1rem}
+.sheet textarea{width:100%;min-height:120px;padding:13px 14px;border-radius:13px;border:1px solid var(--edge);
+  background:var(--field);color:var(--text);font:inherit;font-size:1rem;resize:vertical}
+.counter{text-align:right;font-size:.78rem;color:var(--muted);margin-top:4px}
+.anon-row{display:flex;gap:12px;align-items:flex-start;margin:12px 0 4px;font-weight:400}
+.anon-row input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--blue);flex:none}
+.anon-row small{display:block;color:var(--muted);font-size:.8rem;margin-top:2px}
+.photo-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.photo-row .btn{margin-top:0;width:auto;padding:10px 16px}
+.preview{position:relative;margin-top:10px}
+.preview img{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;border:1px solid var(--edge)}
+.preview button{position:absolute;top:8px;right:8px}
+
+/* ---------- Likes, comments, reports ---------- */
+.gact{background:none;border:0;color:var(--muted);font-size:.95rem;padding:6px 4px;display:flex;gap:6px;align-items:center}
+.gact.liked{color:var(--flame);font-weight:700}
+.gact.grep{font-size:.8rem}
+.gact:disabled{opacity:.6}
+.gspace{flex:1}
+.gfoot{gap:14px}
+.clist{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}
+.citem{background:var(--field);border-radius:14px;padding:10px 12px}
+.chead{display:flex;gap:8px;align-items:center;font-size:.85rem}
+.chead strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chead .gtime{flex:1}
+.cbody{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.csheet textarea{min-height:72px}
+.reasons{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.reasons .btn{margin-top:0;text-align:left}
+
+/* ---------- Marketplace ---------- */
+select{width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--edge);background:var(--field);
+  color:var(--text);font:inherit;font-size:1rem}
+select option{color:#0B1F33;background:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 10px}
+.chip{flex:none;border:1px solid var(--edge);background:var(--glass);color:var(--text);border-radius:99px;
+  padding:8px 14px;font-weight:600;font-size:.88rem}
+.chip.on{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.mold{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted);font-weight:400;margin:2px 0 10px}
+.mold input{width:18px;height:18px;accent-color:var(--blue)}
+.lgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:520px){.lgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lcard{padding:0;overflow:hidden;text-align:left;color:var(--text);display:flex;flex-direction:column}
+.lphoto{position:relative;aspect-ratio:1/1;background:var(--field);display:grid;place-items:center;overflow:hidden}
+.lphoto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lph{font-size:2.4rem}
+.ltag{position:absolute;top:8px;left:8px;padding:3px 9px;border-radius:99px;font-size:.72rem;font-weight:700;
+  background:#D13F0B;color:#fff}
+.ltag.reserved{background:var(--yellow);color:#1a1400}
+.ltag.inline{position:static;display:inline-block;margin:2px 0 6px}
+.linfo{padding:9px 10px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.lprice{font-size:1.02rem}
+.ltitle{font-size:.9rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lloc{font-size:.76rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gallery{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px}
+.gallery img{flex:0 0 100%;width:100%;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:center;background:var(--field)}
+.dprice{font-size:1.5rem;font-weight:800;margin-top:12px;color:var(--primary)}
+.dtitle{margin:2px 0 6px;font-size:1.15rem}
+.dmeta{color:var(--muted);font-size:.9rem;margin-top:3px}
+.ddesc{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+.statusrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.statusrow .btn{margin-top:0;padding:10px 4px;font-size:.9rem}
+.btn.ghost.on{border-color:var(--primary);color:var(--primary)}
+#lMsgText{min-height:80px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.thumb{position:relative;width:78px;height:78px}
+.thumb img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:1px solid var(--edge)}
+.thumb .x-btn{position:absolute;top:-6px;right:-6px;width:26px;height:26px;font-size:.75rem}
+
+/* ---------- Chats, friends, alerts, me ---------- */
+.seg button{position:relative}
+.seg .badge{top:4px;right:14px}
+.gav,.avatar{overflow:hidden}
+.gav img,.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avbtn{border:0;padding:0;color:#fff;flex:none}
+.crow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;margin-bottom:8px;text-align:left;color:var(--text)}
+.cmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cline{display:flex;gap:8px;align-items:center}
+.cline strong{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cprev{color:var(--muted);font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cabout{font-size:.74rem;color:var(--primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unread{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--flame);color:#fff;
+  display:grid;place-items:center;font-size:.75rem;font-weight:700;flex:none}
+.frow{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+.sbtn{padding:8px 13px;border-radius:12px;font-weight:600;font-size:.85rem;border:1px solid var(--edge);background:var(--field);color:var(--text)}
+.sbtn.pri{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.sbtn.warn{color:var(--err)}
+.subh{margin:18px 4px 8px;font-size:.95rem;color:var(--muted)}
+.arow{display:flex;align-items:center;gap:12px;width:100%;padding:12px;margin-bottom:8px;text-align:left;color:var(--text)}
+.arow.new{box-shadow:var(--shadow), inset 4px 0 0 var(--yellow)}
+.aico{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--field);flex:none;font-size:1.1rem}
+.atext{flex:1;min-width:0;display:flex;flex-direction:column}
+.chatview{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px);
+  background:linear-gradient(160deg,var(--bg1),var(--bg2))}
+.chat-top{display:flex;align-items:center;gap:10px;margin:8px;padding:8px 10px}
+.chat-who{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+.chat-who strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-msgs{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.bub{max-width:82%;padding:9px 12px;border-radius:18px;overflow-wrap:anywhere;white-space:pre-wrap}
+.bub.me{align-self:flex-end;background:linear-gradient(135deg,var(--primary),var(--primary2));color:var(--on-primary);border-bottom-right-radius:6px}
+.bub.them{align-self:flex-start;background:var(--glass-strong);border:1px solid var(--edge);border-bottom-left-radius:6px}
+.btime{display:block;font-size:.68rem;opacity:.75;margin-top:2px}
+#chErr{margin:0 12px 6px}
+.chat-compose{display:flex;gap:8px;align-items:flex-end;margin:8px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.chat-compose textarea{flex:1;min-height:44px;max-height:120px;padding:11px 13px;border-radius:14px;border:1px solid var(--edge);
+  background:var(--field);color:var(--text);font:inherit;font-size:1rem;resize:none}
+.chat-compose .btn{width:auto;margin:0;padding:12px 18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.stats div{background:var(--field);border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-size:1.2rem}
+.stats span{font-size:.78rem;color:var(--muted)}
+.rules{margin:12px 0}
+.rules summary{cursor:pointer}
+.rules ul{margin:10px 0 0;padding-left:18px;color:var(--muted)}
+#pg-me .btn{margin-top:12px}
+
+/* ---------- Install and notification prompts ---------- */
+.install-banner{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;z-index:1000;max-width:620px;margin:0 auto;padding:13px 14px;display:flex;align-items:center;gap:11px;transform:translateY(calc(-125% - 18px));opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s ease;pointer-events:none}
+.install-banner.show{transform:translateY(0);opacity:1;pointer-events:auto}
+.install-mark{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;font-weight:900;font-size:1.15rem;box-shadow:0 5px 16px rgba(30,155,224,.3)}
+.install-copy{min-width:0;flex:1}.install-copy strong{display:block;font-size:.93rem}.install-copy span{display:block;font-size:.76rem;color:var(--muted);line-height:1.3}
+.install-actions{display:flex;align-items:center;gap:6px}.install-actions .btn{width:auto;margin:0;padding:9px 12px;font-size:.82rem;white-space:nowrap}.install-dismiss{width:32px;height:32px;border:0;border-radius:50%;background:var(--field);color:var(--muted);font-size:1rem}
+.prompt-overlay{position:fixed;inset:0;z-index:1001;background:rgba(0,0,0,.56);display:flex;align-items:flex-end;justify-content:center;padding-top:20px}
+.prompt-sheet{width:100%;max-width:520px;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;background:var(--glass-strong);box-shadow:0 -12px 45px rgba(0,0,0,.22);border:1px solid var(--edge)}
+.prompt-sheet h2{font-size:1.15rem;margin:0 0 6px}.prompt-sheet p{margin:0;color:var(--muted);font-size:.9rem}.prompt-sheet .btn{margin-top:12px}.prompt-sheet .btn.ghost{margin-top:8px}
+@media(min-width:600px){.prompt-overlay{align-items:center}.prompt-sheet{border-radius:24px}}
+
+</style>
+</head>
+<body>
+
+<div id="installBanner" class="glass install-banner" role="region" aria-label="Install Unimaid Live">
+  <div class="install-mark">UL</div>
+  <div class="install-copy"><strong>Install Unimaid Live</strong><span>Get the app on your phone for quicker access.</span></div>
+  <div class="install-actions"><button id="installNow" class="btn" type="button">Install now</button><button id="installDismiss" class="install-dismiss" type="button" aria-label="Dismiss install prompt">×</button></div>
+</div>
+<div id="installHelp" class="prompt-overlay hidden"><div class="prompt-sheet glass" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><h2 id="installHelpTitle">Add Unimaid Live to your phone</h2><p id="installHelpText">Use your browser menu to add this app to your home screen.</p><button id="installHelpClose" class="btn" type="button">Got it</button></div></div>
+<div id="notificationOnboard" class="prompt-overlay hidden"><div class="prompt-sheet glass" role="dialog" aria-modal="true" aria-labelledby="notificationOnboardTitle"><h2 id="notificationOnboardTitle">Stay updated on campus</h2><p>Allow browser notifications to see alerts for new messages, friend requests, gossip comments, likes, Echoes and announcements while Unimaid Live is open in your browser.</p><button id="notificationOnboardEnable" class="btn" type="button">Enable notifications</button><button id="notificationOnboardLater" class="btn ghost" type="button">Maybe later</button></div></div>
+
+<!-- ============ AUTH ============ -->
+<div id="authView" class="hidden">
+  <button class="icon-btn theme-float" data-theme-toggle aria-label="Switch dark or light mode" title="Switch theme">
+    <span class="theme-ico">🌙</span>
+  </button>
+  <div class="auth-wrap">
+    <div class="brand">
+      <img src="logo.jpg" alt="University of Maiduguri crest" onerror="this.style.display='none'">
+      <h1>Unimaid <span>Live</span></h1>
+      <p>The campus feed, market and chat for UNIMAID students.</p>
+    </div>
+
+    <div class="card glass">
+      <div class="seg" role="tablist">
+        <button id="tabLogin" class="on" type="button" role="tab">Log in</button>
+        <button id="tabSignup" type="button" role="tab">Sign up</button>
+      </div>
+
+      <!-- LOGIN -->
+      <form id="loginForm" novalidate>
+        <label for="liEmail">Email</label>
+        <input id="liEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <label for="liPass">Password</label>
+        <input id="liPass" type="password" autocomplete="current-password" placeholder="Your password">
+        <button class="btn" id="liBtn" type="submit">Log in</button>
+        <button class="link" id="forgotBtn" type="button">Forgot password?</button>
+      </form>
+
+      <!-- SIGNUP -->
+      <form id="signupForm" class="hidden" novalidate>
+        <label for="suEmail">Email</label>
+        <input id="suEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <label for="suUser">Username</label>
+        <input id="suUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="e.g. seven_stc">
+        <div id="userHint" class="hint">3 to 20 characters: letters, numbers and underscore. You can't change it later.</div>
+        <label for="suMatric">Matric number</label>
+        <input id="suMatric" type="text" autocomplete="off" autocapitalize="characters" maxlength="25" placeholder="Your matric number">
+        <div class="hint">Private. Only admins can see it, and it's used for the Verified badge.</div>
+        <label for="suPass">Password</label>
+        <input id="suPass" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+        <label for="suPass2">Confirm password</label>
+        <input id="suPass2" type="password" autocomplete="new-password" placeholder="Type it again">
+        <label class="check">
+          <input id="suTerms" type="checkbox">
+          <span>I agree to the community rules: no bullying, threats or scams. I understand that anonymous posts can still be traced by admins if rules are broken.</span>
+        </label>
+        <button class="btn" id="suBtn" type="submit">Create account</button>
+      </form>
+
+      <!-- FORGOT -->
+      <form id="forgotForm" class="hidden" novalidate>
+        <p style="margin:0 0 4px;color:var(--muted);font-size:.92rem">Enter your email and we'll send a link to set a new password.</p>
+        <label for="fpEmail">Email</label>
+        <input id="fpEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <button class="btn" id="fpBtn" type="submit">Send reset link</button>
+        <button class="link" id="backBtn" type="button">Back to log in</button>
+      </form>
+
+      <div id="authMsg" class="msg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ NEW PASSWORD ============ -->
+<div id="resetView" class="hidden">
+  <div class="auth-wrap">
+    <div class="brand"><h1>New <span>password</span></h1><p>Choose a new password for your account.</p></div>
+    <form id="resetForm" class="card glass" novalidate>
+      <label for="rpPass">New password</label>
+      <input id="rpPass" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+      <label for="rpPass2">Confirm new password</label>
+      <input id="rpPass2" type="password" autocomplete="new-password" placeholder="Type it again">
+      <button class="btn" id="rpBtn" type="submit">Save password</button>
+      <div id="resetMsg" class="msg" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="appView" class="hidden">
+  <header class="topbar glass">
+    <div class="topline">
+      <img src="logo.jpg" alt="" onerror="this.style.display='none'">
+      <strong>Unimaid <span>Live</span></strong>
+    </div>
+    <nav class="tabs" aria-label="Main">
+      <button class="tab on" data-tab="gossips">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Gossips</span>
+      </button>
+      <button class="tab" data-tab="market">
+        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Market</span>
+      </button>
+      <button class="tab" data-tab="chats">
+        <svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg><span>Chats</span>
+        <i class="badge" id="chatBadge">0</i>
+      </button>
+      <button class="tab" data-tab="alerts">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Alerts</span>
+        <i class="badge" id="alertBadge">0</i>
+      </button>
+      <button class="tab" data-tab="me">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Me</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section id="pg-gossips" class="gfeed">
+      <div id="storyStrip" class="story-strip" aria-label="Stories"></div>
+      <button id="gCompose" class="gnew" type="button">＋&nbsp; Post a Gossip</button>
+      <button id="gNew" class="gnew hidden" type="button"></button>
+      <div id="gList"></div>
+      <div id="gStatus" class="gstatus" role="status" aria-live="polite"></div>
+      <button id="gMore" class="btn ghost gmore hidden" type="button">Load more</button>
+    </section>
+    <section id="pg-market" class="gfeed hidden">
+      <input id="mSearch" type="text" inputmode="search" enterkeyhint="search" maxlength="60"
+        placeholder="Search the market" aria-label="Search listings">
+      <div id="mChips" class="chips" aria-label="Categories"></div>
+      <label class="mold"><input id="mSold" type="checkbox"> Include sold items</label>
+      <div id="mGrid" class="lgrid"></div>
+      <div id="mStatus" class="gstatus" role="status" aria-live="polite"></div>
+      <button id="mMore" class="btn ghost gmore hidden" type="button">Load more</button>
+    </section>
+    <section id="pg-chats" class="gfeed hidden">
+      <div class="seg" role="tablist">
+        <button id="chTabChats" class="on" type="button" role="tab">Chats</button>
+        <button id="chTabFriends" type="button" role="tab">Friends<i class="badge" id="frBadge">0</i></button>
+      </div>
+      <div id="chatsView">
+        <div id="chList"></div>
+        <div id="chStatus" class="gstatus" role="status" aria-live="polite"></div>
+      </div>
+      <div id="friendsView" class="hidden">
+        <input id="frSearch" type="text" inputmode="search" maxlength="20" autocapitalize="none" spellcheck="false"
+          placeholder="Find a student by username" aria-label="Find a student by username">
+        <div id="frResults" style="margin-top:10px"></div>
+        <h3 class="subh">Requests for you</h3><div id="frIn"></div>
+        <h3 class="subh">Your friends</h3><div id="frList"></div>
+        <h3 class="subh">Requests you sent</h3><div id="frOut"></div>
+        <h3 class="subh">Blocked users</h3><div id="frBlocked"></div>
+        <div id="frStatus" class="gstatus" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <section id="pg-alerts" class="gfeed hidden">
+      <button id="alReadAll" class="btn ghost gmore" type="button" style="margin-bottom:12px">Mark all as read</button>
+      <div id="alList"></div>
+      <div id="alStatus" class="gstatus" role="status" aria-live="polite"></div>
+    </section>
+    <section id="pg-me" class="hidden">
+      <div class="glass card">
+        <div class="me-row">
+          <button id="meAvatar" class="avatar avbtn" type="button" aria-label="Change profile picture">?</button>
+          <div><strong id="meName">...</strong><span id="meBadge" class="vbadge no">Not verified</span>
+            <div class="hint" id="meEmail"></div></div>
+        </div>
+        <div class="stats">
+          <div><b id="stG">0</b><span>Gossips</span></div>
+          <div><b id="stL">0</b><span>Listings</span></div>
+          <div><b id="stF">0</b><span>Friends</span></div>
+        </div>
+        <button id="mePhoto" class="btn ghost" type="button">Change profile picture</button>
+        <input id="meFile" type="file" accept="image/*" class="hidden">
+        <button id="meMine" class="btn ghost" type="button">My gossips and listings</button>
+        <button id="mePw" class="btn ghost" type="button">Change password</button>
+        <div class="admin-section" style="margin-top:12px">
+          <strong>Browser notifications</strong>
+          <div class="hint" id="pushStatus" role="status" aria-live="polite">You can enable these after your first gossip, or turn them on here at any time.</div>
+          <button id="pushEnable" class="btn ghost" type="button">Enable browser notifications</button>
+        </div>
+        <button id="adminOpen" class="btn" type="button" hidden>Admin dashboard</button>
+        <button class="btn ghost" type="button" data-theme-toggle><span class="theme-ico">&#127769;</span>&nbsp; Switch dark / light mode</button>
+        <div id="meMsg" class="msg" role="status" aria-live="polite"></div>
+      </div>
+      <details class="glass card rules">
+        <summary><strong>Community rules and safety</strong></summary>
+        <ul>
+          <li>Be respectful. No bullying, threats, hate, or sharing other people's private information.</li>
+          <li>No scams or fake listings. Report anything suspicious.</li>
+          <li>Meet buyers and sellers in busy campus spots, and check the item before you pay.</li>
+          <li>Anonymous posts can still be traced by admins if the rules are broken.</li>
+          <li>Breaking the rules can get posts removed or your account suspended.</li>
+        </ul>
+      </details>
+      <button id="logoutBtn" class="btn ghost" type="button">Log out</button>
+    </section>
+  </main>
+</div>
+
+<button id="fab" class="fab hidden" type="button" aria-label="Post a new gossip">+</button>
+
+<div id="adminSheet" class="overlay hidden"><div class="sheet glass admin-panel" role="dialog" aria-modal="true" aria-labelledby="adminTitle"><div class="sheet-head"><h2 id="adminTitle">Private admin dashboard</h2><button id="adminClose" class="x-btn" type="button" aria-label="Close">&#10005;</button></div><div class="hint">Restricted to accounts with the admin role in Supabase.</div><div id="adminStats" class="admin-stats"></div><div class="admin-section"><h3>Reports queue</h3><div id="adminReports" class="hint">Loading reports…</div></div><div class="admin-section"><h3>Manage students</h3><div class="photo-row"><input id="adminUserQuery" type="search" maxlength="30" placeholder="Search username"><button id="adminUserSearch" class="btn" type="button">Search</button></div><div id="adminUsers" class="hint"></div></div><div class="admin-section"><h3>Campus announcement</h3><textarea id="adminAnnouncement" maxlength="500" placeholder="Write an announcement for all students…"></textarea><button id="adminAnnounce" class="btn" type="button">Send announcement</button><div id="adminMsg" class="msg" role="status" aria-live="polite"></div></div><button id="adminRefresh" class="btn ghost" type="button">Refresh dashboard</button></div></div>
+
+<div id="sheet" class="overlay hidden">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">New gossip</h2>
+      <button id="sheetClose" class="x-btn" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <label for="gText" class="hidden">Your gossip</label>
+    <textarea id="gText" maxlength="500" placeholder="What's happening on campus?"></textarea>
+    <div class="counter"><span id="gCount">0</span>/500</div>
+    <div id="gPreview" class="preview hidden">
+      <img id="gPreviewImg" alt="Photo you are about to post">
+      <button id="gPhotoRemove" class="x-btn" type="button" aria-label="Remove photo">&#10005;</button>
+    </div>
+    <div class="photo-row">
+      <button id="gPhotoBtn" class="btn ghost" type="button">Choose photo</button>
+      <button id="gCameraBtn" class="btn ghost" type="button">Open camera</button>
+      <input id="gFile" type="file" accept="image/*" class="hidden">
+      <input id="gCameraFile" type="file" accept="image/*" capture="environment" class="hidden">
+    </div>
+    <label class="anon-row">
+      <input id="gAnon" type="checkbox">
+      <span><strong>Post anonymously</strong>
+        <small>Other students see "Anonymous". Admins can still see who posted if rules are broken.</small></span>
+    </label>
+    <button id="gPost" class="btn" type="button">Post gossip</button>
+    <div id="gMsg" class="msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="storyCreateSheet" class="overlay hidden">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="storyCreateTitle">
+    <div class="sheet-head"><h2 id="storyCreateTitle">Add a Story</h2><button id="storyCreateClose" class="x-btn" type="button" aria-label="Close">&#10005;</button></div>
+    <label for="storyCaption">Caption (optional)</label><textarea id="storyCaption" maxlength="180" placeholder="Add a caption..."></textarea>
+    <div id="storyPreview" class="preview hidden"><img id="storyPreviewImg" alt="Story preview"><video id="storyPreviewVideo" controls playsinline class="hidden"></video><button id="storyRemove" class="x-btn" type="button" aria-label="Remove media">&#10005;</button></div>
+    <div class="photo-row"><button id="storyChoose" class="btn ghost" type="button">Choose photo/video</button><button id="storyCamera" class="btn ghost" type="button">Open camera</button>
+      <input id="storyFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="hidden"><input id="storyCameraFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" capture="environment" class="hidden"></div>
+    <div class="hint">Stories disappear after 24 hours. Videos are limited to 50 MB.</div><button id="storyPost" class="btn" type="button">Share Story</button><div id="storyCreateMsg" class="msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+<div id="storyViewSheet" class="overlay hidden"><div class="sheet glass" role="dialog" aria-modal="true" aria-label="View story">
+  <div class="sheet-head"><div><strong id="storyOwnerName">Story</strong><div id="storyTime" class="hint"></div></div><button id="storyViewClose" class="x-btn" type="button" aria-label="Close">&#10005;</button></div>
+  <div id="storyMedia" class="story-viewer"></div><div id="storyCaptionView" class="story-meta"></div><div class="story-tools"><button id="storyPrev" class="btn ghost" type="button">Previous</button><button id="storyNext" class="btn" type="button">Next</button><button id="storyViewersBtn" class="btn ghost hidden" type="button">Viewers</button><button id="storyDelete" class="btn ghost hidden" type="button">Delete</button></div>
+  <div id="storyViewers" class="story-viewers hidden"></div><div id="storyViewMsg" class="gstatus" role="status"></div>
+</div></div>
+
+<div id="chatView" class="chatview hidden" role="dialog" aria-modal="true" aria-label="Chat">
+  <div class="chat-top glass">
+    <button id="chBack" class="x-btn" type="button" aria-label="Back to chats">&#8592;</button>
+    <div class="chat-who"><strong id="chName"></strong><span id="chAbout" class="gtime"></span></div>
+  </div>
+  <div id="chMsgs" class="chat-msgs" aria-live="polite"></div>
+  <div id="chErr" class="msg" role="status" aria-live="polite"></div>
+  <div class="chat-compose glass">
+    <label for="chInput" class="hidden">Message</label>
+    <textarea id="chInput" rows="1" maxlength="1000" placeholder="Write a message"></textarea>
+    <button id="chSend" class="btn" type="button">Send</button>
+  </div>
+</div>
+
+<div id="aSheet" class="overlay hidden">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="aTitle">
+    <div class="sheet-head">
+      <h2 id="aTitle">My posts</h2>
+      <button id="aClose" class="x-btn" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="seg"><button id="aTabG" class="on" type="button">Gossips</button><button id="aTabL" type="button">Listings</button></div>
+    <div id="aList"></div>
+    <div id="aStatus" class="gstatus" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="pSheet" class="overlay hidden">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <div class="sheet-head">
+      <h2 id="pTitle">Change password</h2>
+      <button id="pClose" class="x-btn" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <label for="pw1">New password</label>
+    <input id="pw1" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+    <label for="pw2">Confirm new password</label>
+    <input id="pw2" type="password" autocomplete="new-password" placeholder="Type it again">
+    <button id="pwSave" class="btn" type="button">Save password</button>
+    <div id="pwMsg" class="msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="sSheet" class="overlay hidden">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sTitle">
+    <div class="sheet-head">
+      <h2 id="sTitle">Sell something</h2>
+      <button id="sClose" class="x-btn" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <label for="sName">What are you selling?</label>
+    <input id="sName" type="text" maxlength="80" placeholder="e.g. 2-burner gas cooker">
+    <label for="sPrice">Price in Naira (&#8358;)</label>
+    <input id="sPrice" type="text" inputmode="numeric" maxlength="10" placeholder="e.g. 15000">
+    <label for="sCat">Category</label>
+    <select id="sCat">
+      <option value="">Choose a category</option>
+      <option value="hostel_gear">Hostel gear</option>
+      <option value="textbooks">Textbooks</option>
+      <option value="gadgets">Gadgets</option>
+      <option value="food">Food</option>
+      <option value="fashion">Fashion</option>
+      <option value="services">Services</option>
+      <option value="other">Other</option>
+    </select>
+    <label for="sLoc">Campus pickup spot</label>
+    <input id="sLoc" type="text" list="locList" maxlength="80" placeholder="e.g. El-Kanemi, MPH, your hostel">
+    <datalist id="locList"><option value="El-Kanemi"><option value="MPH"><option value="Main Gate"><option value="Library"></datalist>
+    <label for="sDesc">Details (optional)</label>
+    <textarea id="sDesc" maxlength="500" placeholder="Condition, size, anything a buyer should know"></textarea>
+    <div id="sThumbs" class="thumbs"></div>
+    <div class="photo-row">
+      <button id="sPhotoBtn" class="btn ghost" type="button">Choose photos</button>
+      <button id="sCameraBtn" class="btn ghost" type="button">Open camera</button>
+      <span class="hint">Up to 4. Listings with photos sell faster.</span>
+      <input id="sFile" type="file" accept="image/*" multiple class="hidden">
+      <input id="sCameraFile" type="file" accept="image/*" capture="environment" class="hidden">
+    </div>
+    <button id="sPost" class="btn" type="button">Post listing</button>
+    <div id="sMsg" class="msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="lSheet" class="overlay hidden">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-label="Listing details">
+    <div class="sheet-head">
+      <h2>Listing</h2>
+      <button id="lClose" class="x-btn" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <div id="lBody"></div>
+    <div id="lActions"></div>
+    <div id="lMsg" class="msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="cSheet" class="overlay hidden">
+  <div class="sheet glass csheet" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <div class="sheet-head">
+      <h2 id="cTitle">Comments</h2>
+      <button id="cClose" class="x-btn" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <div id="cList" class="clist"></div>
+    <div id="cStatus" class="gstatus" role="status" aria-live="polite"></div>
+    <label for="cText" class="hidden">Your comment</label>
+    <textarea id="cText" maxlength="300" placeholder="Write a comment..."></textarea>
+    <label class="anon-row">
+      <input id="cAnon" type="checkbox">
+      <span><strong>Comment anonymously</strong></span>
+    </label>
+    <button id="cSend" class="btn" type="button">Send comment</button>
+    <div id="cMsg" class="msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<div id="rSheet" class="overlay hidden">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="rTitle">
+    <div class="sheet-head">
+      <h2 id="rTitle">Report this gossip</h2>
+      <button id="rClose" class="x-btn" type="button" aria-label="Close">&#10005;</button>
+    </div>
+    <div style="color:var(--muted);font-size:.9rem">What is wrong with it? Tap a reason to send the report.</div>
+    <div id="rReasons" class="reasons"></div>
+    <div id="rMsg" class="msg" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+/* ===== Supabase connection ===== */
+const SUPABASE_URL = 'https://sngdihvcpnddickkpwjy.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNuZ2RpaHZjcG5kZGlja2twd2p5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMzMxNDgsImV4cCI6MjExMjcwOTE0OH0.qP0cBT56VyDeM96mKraoph4v8M2JuMNXcjzQ2yCO1A0';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+let recovering = false;
+
+/* ===== Installable app prompt (PWA) ===== */
+let installPromptEvent = null;
+const installBanner = $('installBanner');
+function isStandaloneApp(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function installDismissed(){
+  try { return Number(localStorage.getItem('ul-install-dismissed-until')||0) > Date.now(); } catch(e){ return false; }
+}
+function showInstallBanner(){
+  if(!installBanner || isStandaloneApp() || installDismissed()) return;
+  installBanner.classList.add('show');
+}
+function hideInstallBanner(dismiss=false){
+  installBanner?.classList.remove('show');
+  if(dismiss){ try{localStorage.setItem('ul-install-dismissed-until',String(Date.now()+7*24*60*60*1000));}catch(e){} }
+}
+window.addEventListener('beforeinstallprompt', event=>{
+  event.preventDefault(); installPromptEvent=event; showInstallBanner();
+});
+window.addEventListener('appinstalled',()=>{installPromptEvent=null;hideInstallBanner(true);});
+$('installDismiss').addEventListener('click',()=>hideInstallBanner(true));
+$('installNow').addEventListener('click',async()=>{
+  if(installPromptEvent){
+    const promptEvent=installPromptEvent; installPromptEvent=null;
+    try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice?.outcome==='accepted')hideInstallBanner(true);else showInstallBanner();}
+    catch(e){showInstallHelp();}
+  }else showInstallHelp();
+});
+function showInstallHelp(){
+  hideInstallBanner(); const text=$('installHelpText');
+  const ua=navigator.userAgent||'';
+  if(/iphone|ipad|ipod/i.test(ua)) text.textContent='In Safari, tap the Share button, scroll down and choose “Add to Home Screen”, then tap Add.';
+  else if(/android/i.test(ua)) text.textContent='In Chrome, tap the three-dot menu in the top corner, then choose “Install app” or “Add to Home screen”. If that option is not shown yet, use the browser menu again later.';
+  else text.textContent='Open your browser menu and choose “Install Unimaid Live” or “Add to Home screen”, if available.';
+  $('installHelp').classList.remove('hidden');
+}
+$('installHelpClose').addEventListener('click',()=>$('installHelp').classList.add('hidden'));
+$('installHelp').addEventListener('click',e=>{if(e.target===$('installHelp'))$('installHelp').classList.add('hidden');});
+if(!isStandaloneApp()) setTimeout(showInstallBanner,900);
+if('serviceWorker' in navigator && window.isSecureContext){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{}));
+}
+
+/* ===== Theme (dark / light) ===== */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('.theme-ico').forEach(e => e.textContent = t === 'dark' ? '🌙' : '☀️');
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = t === 'dark' ? '#061526' : '#EAF5FF';
+}
+(function initTheme(){
+  let t = null;
+  try { t = localStorage.getItem('ul-theme'); } catch(e){}
+  if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  applyTheme(t);
+})();
+document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('ul-theme', next); } catch(e){}
+}));
+
+/* ===== Helpers ===== */
+function showView(name){
+  ['authView','resetView','appView'].forEach(v => $(v).classList.toggle('hidden', v !== name));
+  if (name !== 'appView'){ ['fab','sheet','sSheet','lSheet','cSheet','rSheet','aSheet','pSheet','chatView','storyCreateSheet','storyViewSheet','adminSheet'].forEach(i => $(i).classList.add('hidden'));
+    document.body.style.overflow = ''; }
+}
+function say(el, text, kind){
+  el.textContent = text || '';
+  el.className = 'msg' + (text ? ' show ' + kind : '');
+}
+function busy(btn, on, label){
+  btn.disabled = on;
+  if (label) btn.textContent = on ? 'Please wait...' : label;
+}
+function niceError(err){
+  const m = (err && err.message || '').toLowerCase();
+  if (m.includes('invalid login')) return 'Wrong email or password. Check them and try again.';
+  if (m.includes('already registered') || m.includes('already been registered')) return 'This email already has an account. Log in instead.';
+  if (m.includes('database error')) return 'That username is probably taken. Try a different one.';
+  if (m.includes('row-level security')) return 'You can\'t do that right now. Your account may be suspended.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
+  if (m.includes('password')) return 'Password problem: ' + err.message;
+  if (m.includes('fetch') || m.includes('network')) return 'No connection. Check your data and try again.';
+  return err && err.message ? err.message : 'Something went wrong. Try again.';
+}
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+/* ===== Auth form switching ===== */
+function showForm(which){
+  $('loginForm').classList.toggle('hidden', which !== 'login');
+  $('signupForm').classList.toggle('hidden', which !== 'signup');
+  $('forgotForm').classList.toggle('hidden', which !== 'forgot');
+  $('tabLogin').classList.toggle('on', which === 'login');
+  $('tabSignup').classList.toggle('on', which === 'signup');
+  document.querySelector('.seg').classList.toggle('hidden', which === 'forgot');
+  say($('authMsg'), '');
+}
+$('tabLogin').onclick = () => showForm('login');
+$('tabSignup').onclick = () => showForm('signup');
+$('forgotBtn').onclick = () => showForm('forgot');
+$('backBtn').onclick = () => showForm('login');
+
+/* ===== Live username check ===== */
+let userTimer, usernameGood = false;
+$('suUser').addEventListener('input', () => {
+  clearTimeout(userTimer);
+  const hint = $('userHint');
+  const u = $('suUser').value.trim().toLowerCase();
+  usernameGood = false;
+  if (!u){ hint.className='hint'; hint.textContent='3 to 20 characters: letters, numbers and underscore. You can\'t change it later.'; return; }
+  if (!/^[a-z0-9_]{3,20}$/.test(u)){ hint.className='hint bad'; hint.textContent='Use 3 to 20 letters, numbers or underscores. No spaces.'; return; }
+  hint.className='hint'; hint.textContent='Checking...';
+  userTimer = setTimeout(async () => {
+    const { data, error } = await sb.rpc('username_available', { u });
+    if ($('suUser').value.trim().toLowerCase() !== u) return;
+    if (error){ hint.className='hint'; hint.textContent='Could not check right now. We\'ll check again when you sign up.'; usernameGood = true; return; }
+    usernameGood = !!data;
+    hint.className = 'hint ' + (data ? 'ok' : 'bad');
+    hint.textContent = data ? '@' + u + ' is available' : '@' + u + ' is taken. Try another.';
+  }, 450);
+});
+
+/* ===== Sign up ===== */
+$('signupForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('authMsg');
+  const email = $('suEmail').value.trim();
+  const username = $('suUser').value.trim().toLowerCase();
+  const matric = $('suMatric').value.trim().toUpperCase();
+  const p1 = $('suPass').value, p2 = $('suPass2').value;
+  if (!emailOk(email)) return say(msg, 'Enter a valid email address.', 'err');
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return say(msg, 'Username must be 3 to 20 letters, numbers or underscores.', 'err');
+  if (usernameGood === false && $('userHint').classList.contains('bad')) return say(msg, 'That username is taken. Try another.', 'err');
+  if (matric.length < 5) return say(msg, 'Enter your full matric number.', 'err');
+  if (p1.length < 8) return say(msg, 'Password must be at least 8 characters.', 'err');
+  if (p1 !== p2) return say(msg, 'The two passwords don\'t match.', 'err');
+  if (!$('suTerms').checked) return say(msg, 'Tick the box to accept the community rules.', 'err');
+  busy($('suBtn'), true, 'Create account'); say(msg, '');
+  const { data, error } = await sb.auth.signUp({
+    email, password: p1,
+    options: { data: { username, matric_no: matric } }
+  });
+  busy($('suBtn'), false, 'Create account');
+  if (error) return say(msg, niceError(error), 'err');
+  if (!data.session) say(msg, 'Account created. Check your email and tap the confirmation link, then log in.', 'good');
+  /* if a session exists, onAuthStateChange takes the student into the app */
+});
+
+/* ===== Log in ===== */
+$('loginForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('authMsg');
+  const email = $('liEmail').value.trim(), password = $('liPass').value;
+  if (!emailOk(email)) return say(msg, 'Enter a valid email address.', 'err');
+  if (!password) return say(msg, 'Enter your password.', 'err');
+  busy($('liBtn'), true, 'Log in'); say(msg, '');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  busy($('liBtn'), false, 'Log in');
+  if (error) say(msg, niceError(error), 'err');
+});
+
+/* ===== Forgot password ===== */
+$('forgotForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('authMsg');
+  const email = $('fpEmail').value.trim();
+  if (!emailOk(email)) return say(msg, 'Enter a valid email address.', 'err');
+  busy($('fpBtn'), true, 'Send reset link'); say(msg, '');
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  busy($('fpBtn'), false, 'Send reset link');
+  if (error) say(msg, niceError(error), 'err');
+  else say(msg, 'If that email has an account, a reset link is on its way. Check your inbox and spam.', 'good');
+});
+
+/* ===== Set new password (after tapping the email link) ===== */
+$('resetForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('resetMsg');
+  const p1 = $('rpPass').value, p2 = $('rpPass2').value;
+  if (p1.length < 8) return say(msg, 'Password must be at least 8 characters.', 'err');
+  if (p1 !== p2) return say(msg, 'The two passwords don\'t match.', 'err');
+  busy($('rpBtn'), true, 'Save password');
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  busy($('rpBtn'), false, 'Save password');
+  if (error) return say(msg, niceError(error), 'err');
+  recovering = false;
+  history.replaceState(null, '', location.pathname);
+  route((await sb.auth.getSession()).data.session);
+});
+
+/* ===== Private admin dashboard (all privileged work is server-side RPC) ===== */
+const AD={ready:false,loading:false};
+function adminNode(tag,cls,txt){const n=el(tag,cls,txt);return n;}
+function adminActionButton(label,fn,variant='ghost'){const b=adminNode('button','btn '+variant,label);b.type='button';b.onclick=fn;return b;}
+function openAdmin(){if(!G.isAdmin)return; $('adminSheet').classList.remove('hidden');loadAdminDashboard();}
+function closeAdmin(){ $('adminSheet').classList.add('hidden'); }
+$('adminOpen').onclick=openAdmin;$('adminClose').onclick=closeAdmin;$('adminSheet').addEventListener('click',e=>{if(e.target===$('adminSheet'))closeAdmin();});$('adminRefresh').onclick=loadAdminDashboard;
+async function loadAdminDashboard(){if(!G.isAdmin||AD.loading)return;AD.loading=true;$('adminReports').textContent='Loading reports…';$('adminStats').textContent='';
+ const {data,error}=await sb.rpc('admin_dashboard_data',{p_query:null});AD.loading=false;
+ if(error){$('adminReports').textContent='Could not load dashboard. Confirm the Admin SQL migration is applied and this account has the admin role.';return;}
+ const d=data||{};const stats=[['Students',d.users_count],['Gossips',d.gossips_count],['Listings',d.listings_count],['Open reports',d.open_reports_count]];
+ stats.forEach(([label,val])=>{const card=adminNode('div','admin-stat');card.append(adminNode('b','',String(val??0)),adminNode('span','',label));$('adminStats').appendChild(card);});
+ renderAdminReports(d.reports||[]);
+}
+function renderAdminReports(rows){const box=$('adminReports');box.textContent='';if(!rows.length){box.textContent='No open reports. You are all caught up.';return;}
+ rows.forEach(r=>{const item=adminNode('div','admin-item');const title=adminNode('strong','',r.kind==='gossip'?'Reported gossip':'Reported marketplace listing');const detail=adminNode('div','',r.content||'[Content unavailable]');const meta=adminNode('div','admin-tag',`${r.reason||'No reason'} · ${timeAgo(r.created_at)} · @${r.reporter_username||'student'}`);item.append(title,detail,meta);const actions=adminNode('div','admin-actions');
+ actions.append(adminActionButton('Hide',()=>reviewAdminReport(r,'hide')),adminActionButton('Restore',()=>reviewAdminReport(r,'restore')),adminActionButton('Dismiss',()=>reviewAdminReport(r,'dismiss')),adminActionButton('Delete content',()=>{if(confirm('Permanently delete this content?'))reviewAdminReport(r,'delete');}));item.appendChild(actions);box.appendChild(item);});}
+async function reviewAdminReport(r,action){if(!G.isAdmin)return;const {error}=await sb.rpc('admin_review_report',{p_kind:r.kind,p_report_id:r.id,p_action:action});if(error){alert('Could not update report: '+niceError(error));return;}loadAdminDashboard();}
+$('adminUserSearch').onclick=searchAdminUsers;$('adminUserQuery').addEventListener('keydown',e=>{if(e.key==='Enter')searchAdminUsers();});
+async function searchAdminUsers(){if(!G.isAdmin)return;const q=$('adminUserQuery').value.trim();const box=$('adminUsers');box.textContent='Searching…';const {data,error}=await sb.rpc('admin_search_users',{p_query:q});box.textContent='';if(error){box.textContent='Could not search students.';return;}if(!data?.length){box.textContent='No matching students.';return;}data.forEach(u=>{const item=adminNode('div','admin-item');item.append(adminNode('strong','',`@${u.username||'student'}`),adminNode('div','admin-tag',`${u.id===G.uid?'Your account':'Student'} · ${u.banned?'Suspended':'Active'} · ${u.verified?'Verified':'Not verified'}`));const actions=adminNode('div','admin-actions');if(u.id!==G.uid){actions.append(adminActionButton(u.banned?'Unsuspend':'Suspend',()=>setAdminUser(u.id,'banned',!u.banned)),adminActionButton(u.verified?'Remove verification':'Verify',()=>setAdminUser(u.id,'verified',!u.verified)));}item.appendChild(actions);box.appendChild(item);});}
+async function setAdminUser(id,field,value){if(!G.isAdmin)return;const {error}=await sb.rpc('admin_set_user_flag',{p_user_id:id,p_flag:field,p_value:value});if(error){alert('Could not update student: '+niceError(error));return;}searchAdminUsers();loadAdminDashboard();}
+$('adminAnnounce').onclick=async()=>{if(!G.isAdmin)return;const body=$('adminAnnouncement').value.trim();if(!body)return say($('adminMsg'),'Write an announcement first.','err');busy($('adminAnnounce'),true,'Sending');const {error}=await sb.rpc('admin_announce',{p_body:body});busy($('adminAnnounce'),false,'Send announcement');if(error)return say($('adminMsg'),'Announcement failed: '+niceError(error),'err');$('adminAnnouncement').value='';say($('adminMsg'),'Announcement sent to active student accounts.','good');};
+
+/* ===== Tabs ===== */
+let currentTab = 'gossips';
+function openTab(name){
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  ['gossips','market','chats','alerts','me'].forEach(n => $('pg-' + n).classList.toggle('hidden', n !== name));
+  $('fab').classList.toggle('hidden', name !== 'market');
+  $('fab').setAttribute('aria-label', 'Sell something');
+  window.scrollTo(0, 0);
+  if (name === 'gossips' && G.uid) { checkNew(); loadStories(); }
+  if (name === 'market' && G.uid && !M.loaded) loadListings(true);
+  if (name === 'chats' && G.uid) setChatMode(F.mode);
+  if (name === 'alerts' && G.uid) loadAlerts();
+  if (name === 'me' && G.uid) loadMeStats();
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => openTab(t.dataset.tab)));
+
+/* ===== Log out ===== */
+$('logoutBtn').onclick = async () => { await sb.auth.signOut(); };
+
+/* ===== Route by session ===== */
+async function route(session){
+  if (recovering) return;
+  if (!session){
+    G.uid = null; G.isAdmin = false; $('adminOpen').hidden = true; clearInterval(G.timer); $('gList').textContent = ''; M.loaded = false; $('mGrid').textContent = ''; stopRealtime(); resetSocial();
+    showView('authView'); return;
+  }
+  if (G.uid === session.user.id && !$('appView').classList.contains('hidden')) return;  /* already inside */
+  const { data: p } = await sb.from('profiles')
+    .select('username,verified,banned,avatar_url,role').eq('id', session.user.id).maybeSingle();
+  if (p && p.banned){
+    await sb.auth.signOut();
+    showView('authView');
+    say($('authMsg'), 'This account has been suspended. Contact an admin if you think this is a mistake.', 'err');
+    return;
+  }
+  const name = p ? p.username : 'student';
+  $('meName').textContent = '@' + name;
+  G.me = { username: name, avatar_url: p ? p.avatar_url : null }; paintMeAvatar();
+  $('meEmail').textContent = session.user.email || '';
+  const vb = $('meBadge');
+  vb.textContent = p && p.verified ? 'Verified' : 'Not verified';
+  vb.className = 'vbadge' + (p && p.verified ? '' : ' no');
+  G.uid = session.user.id; G.isAdmin = !!(p && p.role === 'admin'); $('adminOpen').hidden = !G.isAdmin;
+  showView('appView');
+  syncPushUI();
+  openTab('gossips');
+  loadFeed(true);
+  loadStories();
+  clearInterval(G.timer);
+  G.timer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    refreshBadges();
+    if (!$('pg-gossips').classList.contains('hidden')) checkNew();
+  }, 45000);
+  refreshBadges(); startRealtime();
+}
+
+/* ===== Simple browser notifications (no VAPID or push server) ===== */
+function browserNoticeMessage(message, good){
+  const box=$('pushStatus'); if(!box)return;
+  box.textContent=message; box.style.color=good?'var(--ok)':'var(--muted)';
+}
+async function syncPushUI(){
+  const btn=$('pushEnable'); if(!btn)return;
+  if(!('Notification' in window)){
+    btn.disabled=true; btn.textContent='Browser alerts unavailable';
+    browserNoticeMessage('This browser does not support system notifications. Your in-app Alerts will still work.',false); return;
+  }
+  if(Notification.permission==='denied'){
+    btn.disabled=true; btn.textContent='Notifications blocked';
+    browserNoticeMessage('Notifications are blocked in browser settings. You can still use the in-app Alerts tab.',false); return;
+  }
+  const enabled=Notification.permission==='granted';
+  btn.disabled=enabled;
+  btn.textContent=enabled?'Browser notifications enabled':'Enable browser notifications';
+  browserNoticeMessage(enabled?'Browser alerts are enabled. You will get system alerts for new activity while the app is running in a browser tab.':'Allow browser notifications to see system alerts while the app is running. In-app Alerts work either way.',enabled);
+}
+async function enablePush(){
+  const btn=$('pushEnable');
+  if(!G.uid)return;
+  if(!('Notification' in window)){browserNoticeMessage('This browser does not support system notifications.',false);return;}
+  if(!window.isSecureContext){browserNoticeMessage('Browser notifications require HTTPS (or localhost during development).',false);return;}
+  btn.disabled=true; btn.textContent='Requesting permission…';
+  try{
+    const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+    if(permission!=='granted')throw new Error('Notification permission was not granted. You can still use in-app Alerts.');
+    browserNoticeMessage('Browser notifications are enabled on this device.',true);
+    btn.textContent='Browser notifications enabled';
+  }catch(e){browserNoticeMessage(e.message||'Could not enable browser notifications.',false);btn.textContent='Try again';}
+  finally{btn.disabled=Notification.permission==='granted';}
+}
+$('pushEnable').addEventListener('click',enablePush);
+function notificationPromptSeen(){try{return localStorage.getItem('ul-notification-prompt-'+G.uid)==='1';}catch(e){return false;}}
+function markNotificationPromptSeen(){try{localStorage.setItem('ul-notification-prompt-'+G.uid,'1');}catch(e){}}
+function offerNotificationsAfterFirstPost(){
+  if(!G.uid || !('Notification' in window) || Notification.permission!=='default' || notificationPromptSeen()) return;
+  markNotificationPromptSeen();
+  $('notificationOnboard').classList.remove('hidden');
+}
+$('notificationOnboardEnable').addEventListener('click',async()=>{
+  await enablePush();
+  if('Notification' in window && Notification.permission==='granted') $('notificationOnboard').classList.add('hidden');
+  else $('notificationOnboardLater').focus();
+});
+$('notificationOnboardLater').addEventListener('click',()=>$('notificationOnboard').classList.add('hidden'));
+$('notificationOnboard').addEventListener('click',e=>{if(e.target===$('notificationOnboard'))$('notificationOnboard').classList.add('hidden');});
+function showBrowserNotice(n){
+  if(!n || !G.uid || n.actor===G.uid || Notification.permission!=='granted')return;
+  // Keep the app's in-app Alerts as the source of truth; show a system banner only
+  // when the page is in the background. This is not a server push subscription.
+  if(document.visibilityState==='visible')return;
+  const copy={
+    message:['New message','You have received a private message.'],
+    friend_request:['Friend request','Someone sent you a friend request.'],
+    friend_accept:['Friend request accepted','Your friend request was accepted.'],
+    comment:['New gossip comment','Someone commented on your gossip.'],
+    like:['New like','Someone liked your gossip.'],
+    echo:['New Echo','Someone echoed your gossip.'],
+    inquiry:['Marketplace inquiry','Someone is asking about your listing.'],
+    announcement:['Campus announcement',n.message||'There is a new campus announcement.']
+  };
+  const item=copy[n.type]||['Unimaid Live','You have new activity.'];
+  const options={body:item[1],icon:'/icon-192.png',badge:'/icon-192.png',tag:'unimaid-live-'+(n.id||n.type||'activity'),data:{url:'/'}};
+  try{
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.getRegistration('/').then(reg=>{
+        if(reg)reg.showNotification(item[0],options);
+        else {const notice=new Notification(item[0],options);notice.onclick=()=>{window.focus();notice.close();};}
+      }).catch(()=>{const notice=new Notification(item[0],options);notice.onclick=()=>{window.focus();notice.close();};});
+    }else{
+      const notice=new Notification(item[0],options);notice.onclick=()=>{window.focus();notice.close();};
+    }
+  }catch(e){ /* Browser may suppress notifications; in-app Alerts remain available. */ }
+}
+
+/* ===== Gossips ===== */
+const G = { uid:null, isAdmin:false, mine:new Set(), liked:new Set(), echoed:new Set(), reported:new Set(), oldest:null, newest:null, loading:false, done:false, timer:null, file:null };
+const IMG_BASE = SUPABASE_URL + '/storage/v1/object/public/gossip-images/';
+const GSEL = 'id,body,image_url,is_anonymous,like_count,comment_count,echo_count,created_at,public_author,by:profiles!public_author(username,verified,avatar_url)';
+
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function timeAgo(iso){
+  const s = Math.max(1, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return 'now';
+  if (s < 3600) return Math.floor(s / 60) + 'm';
+  if (s < 86400) return Math.floor(s / 3600) + 'h';
+  if (s < 604800) return Math.floor(s / 86400) + 'd';
+  return new Date(iso).toLocaleDateString(undefined, { day:'numeric', month:'short' });
+}
+
+function gossipCard(g){
+  const card = el('article', 'gcard glass');
+  const anon = g.is_anonymous || !g.by;
+  const head = el('div', 'ghead');
+  head.appendChild(avatarEl(anon ? null : g.by, 'gav' + (anon ? ' anon' : '')));
+  const who = el('div', 'gwho');
+  const name = el('strong', null, anon ? 'Anonymous' : '@' + g.by.username);
+  if (!anon && g.by.verified) name.appendChild(el('span', 'vbadge', 'Verified'));
+  who.append(name, el('span', 'gtime', timeAgo(g.created_at)));
+  head.appendChild(who);
+  if (G.mine.has(g.id)){
+    const del = el('button', 'gdel', 'Delete');
+    del.type = 'button';
+    del.onclick = () => deleteGossip(g.id, card);
+    head.appendChild(del);
+  }
+  card.appendChild(head);
+  card.appendChild(el('p', 'gbody', g.body));
+  if (g.image_url && g.image_url.startsWith(IMG_BASE)){
+    const a = el('a', 'gimgwrap');
+    a.href = g.image_url; a.target = '_blank'; a.rel = 'noopener';
+    const im = new Image();
+    im.src = g.image_url; im.loading = 'lazy'; im.alt = 'Photo attached to this gossip';
+    a.appendChild(im);
+    card.appendChild(a);
+  }
+  const foot = el('div', 'gfoot');
+  const likeBtn = el('button', 'gact'); likeBtn.type = 'button';
+  paintLike(g, likeBtn);
+  likeBtn.onclick = () => toggleLike(g, likeBtn);
+  const comBtn = el('button', 'gact'); comBtn.type = 'button';
+  g.cbtn = comBtn; paintComments(g);
+  comBtn.onclick = () => openComments(g);
+  const echoBtn = el('button', 'gact'); echoBtn.type = 'button';
+  paintEcho(g, echoBtn);
+  echoBtn.onclick = () => toggleEcho(g, echoBtn);
+  foot.append(likeBtn, comBtn);
+  if (!G.mine.has(g.id)) foot.appendChild(echoBtn);
+  foot.appendChild(el('span', 'gspace'));
+  if (!G.mine.has(g.id)){
+    const done = G.reported.has(g.id);
+    const rep = el('button', 'gact grep', done ? 'Reported' : 'Report');
+    rep.type = 'button'; rep.disabled = done;
+    rep.onclick = () => openReport(g, rep);
+    foot.appendChild(rep);
+  }
+  card.appendChild(foot);
+  return card;
+}
+
+async function loadFeed(reset){
+  if (G.loading || !G.uid) return;
+  G.loading = true;
+  const list = $('gList'), more = $('gMore'), status = $('gStatus');
+  if (reset){
+    G.oldest = null; G.done = false; list.textContent = ''; G.liked = new Set(); G.echoed = new Set();
+    $('gNew').classList.add('hidden');
+    status.textContent = 'Loading gossips...';
+  }
+  more.classList.add('hidden');
+  let q = sb.from('gossips').select(GSEL).order('created_at', { ascending:false }).limit(20);
+  if (!reset && G.oldest) q = q.lt('created_at', G.oldest);
+  const [res, mine] = await Promise.all([q, reset ? sb.rpc('my_gossip_ids') : Promise.resolve(null)]);
+  G.loading = false;
+  if (res.error){
+    status.textContent = '';
+    const retry = el('button', 'btn ghost gmore', 'Could not load gossips. Tap to retry');
+    retry.onclick = () => { retry.remove(); loadFeed(reset); };
+    list.appendChild(retry);
+    return;
+  }
+  if (mine && !mine.error && Array.isArray(mine.data)){
+    G.mine = new Set(mine.data.map(x => typeof x === 'string' ? x : Object.values(x)[0]));
+  }
+  status.textContent = '';
+  const rows = res.data || [];
+  await Promise.all([loadLiked(rows), loadEchoed(rows)]);
+  rows.forEach(g => list.appendChild(gossipCard(g)));
+  if (rows.length){
+    G.oldest = rows[rows.length - 1].created_at;
+    if (reset) G.newest = rows[0].created_at;
+  } else if (reset){
+    G.newest = '1970-01-01T00:00:00Z';
+    status.textContent = 'No gossips yet. Tap + to post the first one.';
+  }
+  G.done = rows.length < 20;
+  more.classList.toggle('hidden', G.done);
+}
+
+async function checkNew(){
+  if (!G.uid || G.loading || !G.newest) return;
+  const { count, error } = await sb.from('gossips').select('id', { count:'exact', head:true }).gt('created_at', G.newest);
+  if (error || !count) return;
+  const b = $('gNew');
+  b.textContent = count + (count === 1 ? ' new gossip' : ' new gossips') + '. Tap to refresh';
+  b.classList.remove('hidden');
+}
+$('gNew').onclick = () => { window.scrollTo(0, 0); loadFeed(true); };
+$('gMore').onclick = () => loadFeed(false);
+
+async function deleteGossip(id, card){
+  if (!confirm('Delete this gossip? This cannot be undone.')) return;
+  const { error } = await sb.from('gossips').delete().eq('id', id);
+  if (error){ alert(niceError(error)); return; }
+  G.mine.delete(id);
+  card.remove();
+}
+
+/* ----- Stories / Status ----- */
+const ST = { rows:[], index:0, file:null, currentUrl:null, signed:new Map() };
+function storySafeName(row){ return row.author && row.author.username ? '@'+row.author.username : 'Student'; }
+function renderStories(){
+  const strip=$('storyStrip'); strip.textContent='';
+  const add=el('button','story-person story-add'); add.type='button'; add.innerHTML='<span class="story-ring"><span class="story-initial">＋</span></span><span class="story-name">Your story</span>'; add.onclick=openStoryCreate; strip.appendChild(add);
+  const grouped=new Map(); ST.rows.forEach(r=>{ if(!grouped.has(r.author_id)) grouped.set(r.author_id,[]); grouped.get(r.author_id).push(r); });
+  for(const [uid,rows] of grouped){ const r=rows[0], profile=r.author||{}; const b=el('button','story-person'); b.type='button';
+    const ring=el('span','story-ring'+(rows.every(x=>x._seen)?' seen':''));
+    const inner=el('span','story-initial', (profile.username||'S').slice(0,1).toUpperCase());
+    if(profile.avatar_url){ const im=new Image(); im.src=profile.avatar_url; im.alt=''; inner.textContent=''; inner.appendChild(im); }
+    ring.appendChild(inner); b.append(ring,el('span','story-name',uid===G.uid?'Your story':storySafeName(r))); b.onclick=()=>openStoryGroup(uid); strip.appendChild(b);
+  }
+}
+async function loadStories(){
+  if(!G.uid)return;
+  const {data,error}=await sb.from('stories').select('id,author_id,media_path,media_type,caption,created_at,expires_at,author:profiles!stories_author_id_fkey(username,avatar_url)').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true});
+  if(error){ console.warn('Stories unavailable:',error.message); return; }
+  const rows=data||[]; const ids=rows.map(x=>x.id); let seen=new Set();
+  if(ids.length){ const v=await sb.from('story_views').select('story_id').eq('viewer_id',G.uid).in('story_id',ids); if(!v.error) seen=new Set((v.data||[]).map(x=>x.story_id)); }
+  ST.rows=rows.map(x=>({...x,_seen:seen.has(x.id)})); renderStories();
+}
+function openStoryCreate(){ $('storyCreateSheet').classList.remove('hidden'); say($('storyCreateMsg'),''); }
+function closeStoryCreate(){ $('storyCreateSheet').classList.add('hidden'); }
+function clearStoryFile(){ if(ST.previewUrl)URL.revokeObjectURL(ST.previewUrl);ST.previewUrl=null;ST.file=null; $('storyFile').value=''; $('storyCameraFile').value=''; $('storyPreview').classList.add('hidden'); $('storyPreviewImg').classList.add('hidden'); $('storyPreviewVideo').classList.add('hidden'); $('storyPreviewImg').removeAttribute('src'); $('storyPreviewVideo').pause(); $('storyPreviewVideo').removeAttribute('src'); }
+function chooseStoryFile(input){ const f=input.files&&input.files[0]; if(!f)return; const image=f.type.startsWith('image/'), video=f.type.startsWith('video/'); if(!image&&!video){say($('storyCreateMsg'),'Choose an image or supported video.','err');return;} if(f.size>(video?50:10)*1024*1024){say($('storyCreateMsg'),video?'Video must be 50 MB or smaller.':'Image must be 10 MB or smaller.','err');input.value='';return;} clearStoryFile(); ST.file=f; const url=URL.createObjectURL(f); ST.previewUrl=url; if(image){$('storyPreviewImg').src=url;$('storyPreviewImg').classList.remove('hidden');}else{$('storyPreviewVideo').src=url;$('storyPreviewVideo').classList.remove('hidden');} $('storyPreview').classList.remove('hidden');input.value='';say($('storyCreateMsg'),''); }
+$('storyChoose').onclick=()=>$('storyFile').click(); $('storyCamera').onclick=()=>$('storyCameraFile').click(); $('storyFile').onchange=()=>chooseStoryFile($('storyFile')); $('storyCameraFile').onchange=()=>chooseStoryFile($('storyCameraFile')); $('storyRemove').onclick=clearStoryFile;
+$('storyCreateClose').onclick=closeStoryCreate; $('storyCreateSheet').addEventListener('click',e=>{if(e.target===$('storyCreateSheet'))closeStoryCreate();});
+$('storyPost').onclick=async()=>{ const btn=$('storyPost'),msg=$('storyCreateMsg'); if(!ST.file)return say(msg,'Choose a photo or video first.','err'); busy(btn,true,'Share Story'); let blob=ST.file, type=ST.file.type;
+  try{ if(type.startsWith('image/')){blob=await compressImage(ST.file);type=blob.type;} const ext=type==='image/webp'?'webp':type==='image/jpeg'?'jpg':type==='image/png'?'png':type==='image/gif'?'gif':type==='video/webm'?'webm':type==='video/quicktime'?'mov':'mp4'; const path=G.uid+'/'+randomName()+'.'+ext;
+    const up=await sb.storage.from('story-media').upload(path,blob,{contentType:type,cacheControl:'3600'}); if(up.error)throw up.error;
+    const ins=await sb.from('stories').insert({author_id:G.uid,media_path:path,media_type:type.startsWith('video/')?'video':'image',caption:$('storyCaption').value.trim()||null}); if(ins.error){await sb.storage.from('story-media').remove([path]);throw ins.error;}
+    $('storyCaption').value='';clearStoryFile();closeStoryCreate();await loadStories();
+  }catch(e){say(msg,'Could not share the story. Check that the Stories SQL migration has been applied, then try again.','err');}
+  busy(btn,false,'Share Story');
+};
+async function storySignedUrl(row){ if(ST.signed.has(row.id))return ST.signed.get(row.id); const {data,error}=await sb.storage.from('story-media').createSignedUrl(row.media_path,3600); if(error)throw error; ST.signed.set(row.id,data.signedUrl);return data.signedUrl; }
+function openStoryGroup(uid){ ST.group=ST.rows.filter(x=>x.author_id===uid); ST.index=0; $('storyViewSheet').classList.remove('hidden'); showStory(); }
+async function showStory(){ const row=ST.group&&ST.group[ST.index]; if(!row)return closeStoryView(); $('storyOwnerName').textContent=storySafeName(row); $('storyTime').textContent=timeAgo(row.created_at); $('storyCaptionView').textContent=row.caption||''; $('storyMedia').textContent='Loading…'; $('storyViewers').classList.add('hidden'); $('storyViewersBtn').classList.toggle('hidden',row.author_id!==G.uid); $('storyDelete').classList.toggle('hidden',row.author_id!==G.uid); $('storyViewMsg').textContent='';
+ try{const url=await storySignedUrl(row); $('storyMedia').textContent='';const media=row.media_type==='video'?document.createElement('video'):new Image();media.src=url;if(row.media_type==='video'){media.controls=true;media.playsInline=true;}else media.alt='Story photo';$('storyMedia').appendChild(media);
+  if(row.author_id!==G.uid){const v=await sb.from('story_views').upsert({story_id:row.id,viewer_id:G.uid},{onConflict:'story_id,viewer_id',ignoreDuplicates:true});row._seen=true;}
+ }catch(e){$('storyMedia').textContent='This story could not be loaded.';}
+ $('storyPrev').disabled=ST.index===0;$('storyNext').disabled=ST.index===ST.group.length-1;
+}
+function closeStoryView(){ $('storyViewSheet').classList.add('hidden'); $('storyMedia').textContent='';loadStories(); }
+$('storyViewClose').onclick=closeStoryView;$('storyViewSheet').addEventListener('click',e=>{if(e.target===$('storyViewSheet'))closeStoryView();});
+$('storyPrev').onclick=()=>{if(ST.index>0){ST.index--;showStory();}};$('storyNext').onclick=()=>{if(ST.index<ST.group.length-1){ST.index++;showStory();}};
+$('storyDelete').onclick=async()=>{const row=ST.group[ST.index];if(!row||row.author_id!==G.uid||!confirm('Delete this story?'))return;const d=await sb.from('stories').delete().eq('id',row.id);if(d.error){$('storyViewMsg').textContent='Could not delete story.';return;}await sb.storage.from('story-media').remove([row.media_path]);ST.group.splice(ST.index,1);if(!ST.group.length){closeStoryView();return;}ST.index=Math.min(ST.index,ST.group.length-1);ST.signed.delete(row.id);showStory();};
+$('storyViewersBtn').onclick=async()=>{const row=ST.group[ST.index];const box=$('storyViewers');box.classList.toggle('hidden');if(box.classList.contains('hidden'))return;box.textContent='Loading viewers…';const {data,error}=await sb.from('story_views').select('viewed_at,viewer:profiles!story_views_viewer_id_fkey(username,avatar_url)').eq('story_id',row.id).order('viewed_at',{ascending:false});box.textContent='';if(error){box.textContent='Could not load viewers.';return;}if(!data.length){box.textContent='No views yet.';return;}data.forEach(v=>{const line=el('div','story-viewer-row');line.textContent='@'+(v.viewer?.username||'student')+' · '+timeAgo(v.viewed_at);box.appendChild(line);});};
+
+/* ----- compose sheet ----- */
+function openSheet(){ $('sheet').classList.remove('hidden'); say($('gMsg'), ''); $('gText').focus(); }
+function closeSheet(){ $('sheet').classList.add('hidden'); }
+function resetSheet(){
+  $('gText').value = ''; $('gCount').textContent = '0'; $('gAnon').checked = false;
+  clearPhoto();
+}
+function clearPhoto(){
+  G.file = null; $('gFile').value = '';
+  $('gPreview').classList.add('hidden');
+  const img = $('gPreviewImg');
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  img.removeAttribute('src');
+}
+$('fab').onclick = () => openSell();
+$('gCompose').onclick = openSheet;
+$('sheetClose').onclick = closeSheet;
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ closeSheet(); closeComments(); closeReport(); closeSell(); closeListing(); closeActivity(); closePw(); closeStoryCreate(); closeStoryView(); } });
+$('gText').addEventListener('input', () => { $('gCount').textContent = $('gText').value.length; });
+$('gPhotoBtn').onclick = () => $('gFile').click();
+$('gCameraBtn').onclick = () => $('gCameraFile').click();
+$('gPhotoRemove').onclick = clearPhoto;
+function chooseGossipPhoto(input){
+  const f = input.files[0];
+  if (!f) return;
+  if (!f.type.startsWith('image/')){ say($('gMsg'), 'Please choose a picture.', 'err'); input.value = ''; return; }
+  say($('gMsg'), '');
+  G.file = f;
+  $('gPreviewImg').src = URL.createObjectURL(f);
+  $('gPreview').classList.remove('hidden');
+  input.value = '';
+}
+$('gFile').addEventListener('change', () => chooseGossipPhoto($('gFile')));
+$('gCameraFile').addEventListener('change', () => chooseGossipPhoto($('gCameraFile')));
+
+/* ----- image compression (target under 150KB) ----- */
+function canvasBlob(c, type, q){ return new Promise(res => c.toBlob(res, type, q)); }
+async function loadBitmap(file){
+  try { return await createImageBitmap(file, { imageOrientation:'from-image' }); } catch(e){}
+  try { return await createImageBitmap(file); } catch(e){}
+  return await new Promise((res, rej) => {
+    const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('bad image')); };
+    im.src = u;
+  });
+}
+async function compressImage(file){
+  const bmp = await loadBitmap(file);
+  const w0 = bmp.width, h0 = bmp.height;
+  let max = 1080, quality = 0.78, last = null;
+  for (let i = 0; i < 7; i++){
+    const scale = Math.min(1, max / Math.max(w0, h0));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w0 * scale)); c.height = Math.max(1, Math.round(h0 * scale));
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    let blob = await canvasBlob(c, 'image/webp', quality);
+    if (!blob || blob.type !== 'image/webp') blob = await canvasBlob(c, 'image/jpeg', quality);
+    if (blob){ last = blob; if (blob.size <= 150 * 1024) return blob; }
+    quality = Math.max(0.45, quality - 0.1);
+    max = Math.round(max * 0.85);
+  }
+  if (last && last.size <= 290 * 1024) return last;
+  throw new Error('image too large');
+}
+function randomName(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
+/* ----- post ----- */
+$('gPost').onclick = async () => {
+  const msg = $('gMsg'), btn = $('gPost');
+  const body = $('gText').value.trim();
+  if (!body) return say(msg, 'Write something first.', 'err');
+  busy(btn, true, 'Post gossip'); say(msg, '');
+  let image_url = null;
+  if (G.file){
+    try {
+      const blob = await compressImage(G.file);
+      const path = randomName() + (blob.type === 'image/webp' ? '.webp' : '.jpg');
+      const up = await sb.storage.from('gossip-images').upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
+      if (up.error) throw up.error;
+      image_url = sb.storage.from('gossip-images').getPublicUrl(path).data.publicUrl;
+    } catch(e){
+      busy(btn, false, 'Post gossip');
+      return say(msg, 'The photo could not be uploaded. Try a different picture, or post without it.', 'err');
+    }
+  }
+  const { error } = await sb.from('gossips').insert({ author: G.uid, body, image_url, is_anonymous: $('gAnon').checked });
+  busy(btn, false, 'Post gossip');
+  if (error) return say(msg, niceError(error), 'err');
+  resetSheet(); closeSheet();
+  window.scrollTo(0, 0);
+  loadFeed(true);
+  // Ask only after the student's first successful gossip, never on first app launch.
+  offerNotificationsAfterFirstPost();
+};
+
+/* ===== Likes ===== */
+async function loadLiked(rows){
+  if (!rows.length) return;
+  const { data, error } = await sb.from('gossip_likes').select('gossip_id').in('gossip_id', rows.map(r => r.id));
+  if (!error && data) data.forEach(r => G.liked.add(r.gossip_id));
+}
+function paintLike(g, btn){
+  const on = G.liked.has(g.id);
+  btn.textContent = (on ? '\u2665 ' : '\u2661 ') + g.like_count;
+  btn.classList.toggle('liked', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', on ? 'Unlike' : 'Like');
+}
+function paintComments(g){
+  g.cbtn.textContent = '\u{1F4AC} ' + g.comment_count;
+  g.cbtn.setAttribute('aria-label', g.comment_count + ' comments. Open comments');
+}
+async function toggleLike(g, btn){
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = '1';
+  const was = G.liked.has(g.id);
+  if (was){ G.liked.delete(g.id); g.like_count = Math.max(0, g.like_count - 1); }
+  else { G.liked.add(g.id); g.like_count += 1; }
+  paintLike(g, btn);
+  const res = was
+    ? await sb.from('gossip_likes').delete().eq('gossip_id', g.id).eq('user_id', G.uid)
+    : await sb.from('gossip_likes').insert({ gossip_id: g.id, user_id: G.uid });
+  if (res.error){
+    if (!was && res.error.code === '23505'){ g.like_count = Math.max(0, g.like_count - 1); }   /* already liked before */
+    else {                                                                                     /* undo */
+      if (was){ G.liked.add(g.id); g.like_count += 1; } else { G.liked.delete(g.id); g.like_count = Math.max(0, g.like_count - 1); }
+    }
+    paintLike(g, btn);
+  }
+  delete btn.dataset.busy;
+}
+
+/* ===== Echoes ===== */
+async function loadEchoed(rows){
+  if (!rows.length) return;
+  const { data, error } = await sb.from('gossip_echoes').select('gossip_id').in('gossip_id', rows.map(r => r.id));
+  if (!error && data) data.forEach(r => G.echoed.add(r.gossip_id));
+}
+function paintEcho(g, btn){
+  const on = G.echoed.has(g.id);
+  btn.textContent = (on ? '\u{1F501} Echoed ' : '\u{1F501} Echo ') + (Number(g.echo_count) || 0);
+  btn.classList.toggle('liked', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.setAttribute('aria-label', on ? 'Undo Echo' : 'Echo this gossip');
+}
+async function toggleEcho(g, btn){
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = '1'; btn.disabled = true;
+  const was = G.echoed.has(g.id);
+  if (was){ G.echoed.delete(g.id); g.echo_count = Math.max(0, (Number(g.echo_count)||0) - 1); }
+  else { G.echoed.add(g.id); g.echo_count = (Number(g.echo_count)||0) + 1; }
+  paintEcho(g, btn);
+  const res = was
+    ? await sb.from('gossip_echoes').delete().eq('gossip_id', g.id).eq('user_id', G.uid)
+    : await sb.from('gossip_echoes').insert({ gossip_id:g.id, user_id:G.uid });
+  if (res.error){
+    if (was){ G.echoed.add(g.id); g.echo_count += 1; }
+    else { G.echoed.delete(g.id); g.echo_count = Math.max(0, g.echo_count - 1); }
+    paintEcho(g, btn);
+    if (res.error.code !== '23505') say($('gStatus'), niceError(res.error), 'err');
+  }
+  btn.disabled = false; delete btn.dataset.busy;
+}
+
+/* ===== Comments ===== */
+const C = { g:null, mine:new Set() };
+function openComments(g){
+  C.g = g; C.mine = new Set();
+  $('cText').value = ''; $('cAnon').checked = false; say($('cMsg'), '');
+  $('cSheet').classList.remove('hidden');
+  loadComments();
+}
+function closeComments(){ $('cSheet').classList.add('hidden'); }
+function commentItem(c){
+  const item = el('div', 'citem');
+  const anon = c.is_anonymous || !c.by;
+  const head = el('div', 'chead');
+  const name = el('strong', null, anon ? 'Anonymous' : '@' + c.by.username);
+  if (!anon && c.by.verified) name.appendChild(el('span', 'vbadge', 'Verified'));
+  head.append(name, el('span', 'gtime', timeAgo(c.created_at)));
+  if (C.mine.has(c.id)){
+    const del = el('button', 'gdel', 'Delete'); del.type = 'button';
+    del.onclick = () => deleteComment(c, item);
+    head.appendChild(del);
+  }
+  item.append(head, el('p', 'cbody', c.body));
+  return item;
+}
+async function loadComments(){
+  const gid = C.g.id, list = $('cList'), st = $('cStatus');
+  list.textContent = ''; st.textContent = 'Loading comments...';
+  const [res, mine] = await Promise.all([
+    sb.from('gossip_comments')
+      .select('id,body,is_anonymous,created_at,public_author,by:profiles!public_author(username,verified,avatar_url)')
+      .eq('gossip_id', gid).order('created_at', { ascending:true }).limit(100),
+    sb.rpc('my_comment_ids', { p_gossip: gid })
+  ]);
+  if (!C.g || C.g.id !== gid) return;
+  if (res.error){ st.textContent = 'Could not load comments. Check your connection and try again.'; return; }
+  if (mine && !mine.error && Array.isArray(mine.data)){
+    C.mine = new Set(mine.data.map(x => typeof x === 'string' ? x : Object.values(x)[0]));
+  }
+  st.textContent = res.data.length ? '' : 'No comments yet. Start the conversation.';
+  res.data.forEach(c => list.appendChild(commentItem(c)));
+}
+async function sendComment(){
+  const msg = $('cMsg'), btn = $('cSend');
+  const body = $('cText').value.trim();
+  if (!body) return say(msg, 'Write a comment first.', 'err');
+  busy(btn, true, 'Send comment'); say(msg, '');
+  const { error } = await sb.from('gossip_comments')
+    .insert({ gossip_id: C.g.id, author: G.uid, body, is_anonymous: $('cAnon').checked });
+  busy(btn, false, 'Send comment');
+  if (error) return say(msg, niceError(error), 'err');
+  $('cText').value = '';
+  C.g.comment_count += 1; paintComments(C.g);
+  loadComments();
+}
+async function deleteComment(c, item){
+  if (!confirm('Delete this comment?')) return;
+  const { error } = await sb.from('gossip_comments').delete().eq('id', c.id);
+  if (error){ alert(niceError(error)); return; }
+  item.remove();
+  C.g.comment_count = Math.max(0, C.g.comment_count - 1); paintComments(C.g);
+  if (!$('cList').children.length) $('cStatus').textContent = 'No comments yet. Start the conversation.';
+}
+$('cClose').onclick = closeComments;
+$('cSheet').addEventListener('click', e => { if (e.target === $('cSheet')) closeComments(); });
+$('cSend').onclick = sendComment;
+
+/* ===== Reports (gossips and listings) ===== */
+const RP = { g:null, btn:null, kind:'gossip' };
+const REASONS = {
+  gossip: ['Bullying or harassment', 'Threats or hate', 'Scam or fake', 'Nudity or sexual content', 'Something else'],
+  listing: ['Scam or fake item', 'Prohibited or illegal item', 'Misleading price or photos', 'Nudity or sexual content', 'Something else']
+};
+function openReport(g, btn, kind){
+  RP.g = g; RP.btn = btn; RP.kind = kind || 'gossip'; say($('rMsg'), '');
+  $('rTitle').textContent = RP.kind === 'listing' ? 'Report this listing' : 'Report this gossip';
+  const box = $('rReasons'); box.textContent = '';
+  REASONS[RP.kind].forEach(r => {
+    const b = el('button', 'btn ghost', r); b.type = 'button';
+    b.onclick = () => sendReport(r);
+    box.appendChild(b);
+  });
+  $('rSheet').classList.remove('hidden');
+}
+function closeReport(){ $('rSheet').classList.add('hidden'); }
+async function sendReport(reason){
+  const btns = $('rReasons').querySelectorAll('button');
+  btns.forEach(b => b.disabled = true);
+  const isL = RP.kind === 'listing';
+  const row = isL ? { listing_id: RP.g.id, reporter: G.uid, reason } : { gossip_id: RP.g.id, reporter: G.uid, reason };
+  const { error } = await sb.from(isL ? 'listing_reports' : 'gossip_reports').insert(row);
+  if (error && error.code !== '23505'){
+    btns.forEach(b => b.disabled = false);
+    return say($('rMsg'), niceError(error), 'err');
+  }
+  if (!isL) G.reported.add(RP.g.id);
+  if (RP.btn){ RP.btn.textContent = isL ? 'Reported. Thanks' : 'Reported'; RP.btn.disabled = true; }
+  say($('rMsg'), error ? 'You already reported this one.'
+    : (isL ? 'Thanks. Listings with several reports are hidden for review.'
+           : 'Thanks. Several reports from different students hide a post for review.'), 'good');
+  setTimeout(closeReport, 1600);
+}
+$('rClose').onclick = closeReport;
+$('rSheet').addEventListener('click', e => { if (e.target === $('rSheet')) closeReport(); });
+
+/* ===== Marketplace ===== */
+const CATS = [['all','All'],['hostel_gear','Hostel gear'],['textbooks','Textbooks'],['gadgets','Gadgets'],
+  ['food','Food'],['fashion','Fashion'],['services','Services'],['other','Other']];
+const CAT_ICON = { hostel_gear:'\u{1F6CF}\uFE0F', textbooks:'\u{1F4DA}', gadgets:'\u{1F4F1}', food:'\u{1F372}',
+  fashion:'\u{1F455}', services:'\u{1F6E0}\uFE0F', other:'\u{1F4E6}' };
+const LIMG_BASE = SUPABASE_URL + '/storage/v1/object/public/listing-images/';
+const LSEL = 'id,seller,title,description,price_naira,category,pickup_location,image_urls,status,created_at,by:profiles!seller(username,verified)';
+const M = { loaded:false, cat:'all', q:'', showSold:false, oldest:null, loading:false, done:false, req:0 };
+const L = { cur:null, dirty:false };
+const S = { files:[] };
+const catLabel = k => (CATS.find(c => c[0] === k) || [0, 'Other'])[1];
+const naira = n => n === 0 ? 'Free' : '\u20A6' + Number(n).toLocaleString('en-NG');
+const goodImages = l => (l.image_urls || []).filter(u => typeof u === 'string' && u.startsWith(LIMG_BASE));
+function ago(iso){
+  const t = timeAgo(iso);
+  return t === 'now' ? 'just now' : (/\d[mhd]$/.test(t) ? t + ' ago' : t);
+}
+
+function buildChips(){
+  const box = $('mChips'); box.textContent = '';
+  CATS.forEach(([k, label]) => {
+    const b = el('button', 'chip' + (M.cat === k ? ' on' : ''), label); b.type = 'button';
+    b.setAttribute('aria-pressed', M.cat === k ? 'true' : 'false');
+    b.onclick = () => { M.cat = k; buildChips(); loadListings(true); };
+    box.appendChild(b);
+  });
+}
+buildChips();
+
+let mTimer;
+$('mSearch').addEventListener('input', () => {
+  clearTimeout(mTimer);
+  mTimer = setTimeout(() => { M.q = $('mSearch').value.trim().replace(/[%\\]/g, ''); loadListings(true); }, 400);
+});
+$('mSold').addEventListener('change', () => { M.showSold = $('mSold').checked; loadListings(true); });
+$('mMore').onclick = () => loadListings(false);
+
+function listingCard(l){
+  const b = el('button', 'lcard glass'); b.type = 'button';
+  const imgs = goodImages(l);
+  const ph = el('div', 'lphoto');
+  if (imgs.length){
+    const im = new Image(); im.src = imgs[0]; im.loading = 'lazy'; im.alt = ''; ph.appendChild(im);
+  } else ph.appendChild(el('span', 'lph', CAT_ICON[l.category] || CAT_ICON.other));
+  if (l.status !== 'available') ph.appendChild(el('span', 'ltag ' + l.status, l.status === 'sold' ? 'Sold' : 'Reserved'));
+  b.appendChild(ph);
+  const info = el('div', 'linfo');
+  info.append(el('strong', 'lprice', naira(l.price_naira)), el('span', 'ltitle', l.title), el('span', 'lloc', l.pickup_location));
+  b.appendChild(info);
+  b.onclick = () => openListing(l);
+  return b;
+}
+
+async function loadListings(reset){
+  if (!G.uid) return;
+  if (!reset && M.loading) return;
+  const my = ++M.req;
+  M.loading = true; M.loaded = true;
+  const grid = $('mGrid'), st = $('mStatus'), more = $('mMore');
+  if (reset){ M.oldest = null; M.done = false; grid.textContent = ''; st.textContent = 'Loading listings...'; }
+  more.classList.add('hidden');
+  let q = sb.from('listings').select(LSEL).order('created_at', { ascending:false }).limit(20);
+  if (M.cat !== 'all') q = q.eq('category', M.cat);
+  if (!M.showSold) q = q.neq('status', 'sold');
+  if (M.q) q = q.ilike('title', '%' + M.q + '%');
+  if (!reset && M.oldest) q = q.lt('created_at', M.oldest);
+  const res = await q;
+  if (my !== M.req) return;            /* a newer search replaced this one */
+  M.loading = false;
+  if (res.error){
+    st.textContent = '';
+    const retry = el('button', 'btn ghost gmore', 'Could not load listings. Tap to retry');
+    retry.onclick = () => { retry.remove(); loadListings(reset); };
+    grid.after(retry);
+    return;
+  }
+  st.textContent = '';
+  const rows = res.data || [];
+  rows.forEach(l => grid.appendChild(listingCard(l)));
+  if (rows.length) M.oldest = rows[rows.length - 1].created_at;
+  else if (reset) st.textContent = 'Nothing here yet. Tap + to sell something.';
+  M.done = rows.length < 20;
+  more.classList.toggle('hidden', M.done);
+}
+
+/* ----- listing details ----- */
+function closeListing(){
+  $('lSheet').classList.add('hidden');
+  if (L.dirty){ L.dirty = false; loadListings(true); }
+}
+$('lClose').onclick = closeListing;
+$('lSheet').addEventListener('click', e => { if (e.target === $('lSheet')) closeListing(); });
+
+function openListing(l){
+  L.cur = l; say($('lMsg'), '');
+  const body = $('lBody'); body.textContent = '';
+  const imgs = goodImages(l);
+  if (imgs.length){
+    const gal = el('div', 'gallery'); gal.tabIndex = 0; gal.setAttribute('aria-label', 'Photos, swipe sideways');
+    imgs.forEach((u, i) => { const im = new Image(); im.src = u; im.alt = l.title + ', photo ' + (i + 1); gal.appendChild(im); });
+    body.appendChild(gal);
+  }
+  body.append(el('div', 'dprice', naira(l.price_naira)), el('h3', 'dtitle', l.title));
+  if (l.status !== 'available') body.appendChild(el('span', 'ltag inline ' + l.status, l.status === 'sold' ? 'Sold' : 'Reserved'));
+  body.append(
+    el('div', 'dmeta', 'Category: ' + catLabel(l.category)),
+    el('div', 'dmeta', 'Pickup: ' + l.pickup_location),
+    el('div', 'dmeta', 'Posted ' + ago(l.created_at))
+  );
+  if (l.description) body.appendChild(el('p', 'ddesc', l.description));
+  const who = el('div', 'dmeta');
+  who.appendChild(document.createTextNode('Seller: '));
+  const nm = el('strong', null, l.by ? '@' + l.by.username : 'a student');
+  if (l.by && l.by.verified) nm.appendChild(el('span', 'vbadge', 'Verified'));
+  who.appendChild(nm);
+  body.appendChild(who);
+  if (l.seller === G.uid) buildOwnerActions(l); else buildBuyerActions(l);
+  $('lSheet').classList.remove('hidden');
+}
+
+function buildOwnerActions(l){
+  const a = $('lActions'); a.textContent = '';
+  a.appendChild(el('div', 'dmeta', 'This is your listing. Update its status:'));
+  const row = el('div', 'statusrow');
+  [['Available', 'available'], ['Reserved', 'reserved'], ['Sold', 'sold']].forEach(([label, st]) => {
+    const b = el('button', 'btn ghost' + (l.status === st ? ' on' : ''), label); b.type = 'button';
+    b.onclick = () => setListingStatus(l, st);
+    row.appendChild(b);
+  });
+  a.appendChild(row);
+  const del = el('button', 'btn ghost', 'Delete listing'); del.type = 'button'; del.style.color = 'var(--err)';
+  del.onclick = () => deleteListing(l);
+  a.appendChild(del);
+}
+async function setListingStatus(l, st){
+  if (l.status === st) return;
+  const { error } = await sb.from('listings').update({ status: st }).eq('id', l.id);
+  if (error) return say($('lMsg'), niceError(error), 'err');
+  l.status = st; L.dirty = true; openListing(l);
+}
+async function deleteListing(l){
+  if (!confirm('Delete this listing? This cannot be undone.')) return;
+  const paths = goodImages(l).map(u => u.slice(LIMG_BASE.length));
+  const { error } = await sb.from('listings').delete().eq('id', l.id);
+  if (error) return say($('lMsg'), niceError(error), 'err');
+  if (paths.length) sb.storage.from('listing-images').remove(paths);
+  L.dirty = true; closeListing();
+}
+
+function buildBuyerActions(l){
+  const a = $('lActions'); a.textContent = '';
+  if (l.status === 'sold'){
+    a.appendChild(el('div', 'dmeta', 'This item has been sold.'));
+  } else {
+    const lab = el('label', null, 'Message the seller'); lab.htmlFor = 'lMsgText';
+    const ta = document.createElement('textarea');
+    ta.id = 'lMsgText'; ta.maxLength = 500; ta.value = 'Hi, is the ' + l.title + ' still available?';
+    const send = el('button', 'btn', 'Send message'); send.type = 'button';
+    send.onclick = () => sendInquiry(l, ta, send);
+    a.append(lab, ta, send);
+  }
+  const rep = el('button', 'btn ghost', 'Report this listing'); rep.type = 'button';
+  rep.onclick = () => openReport(l, rep, 'listing');
+  a.appendChild(rep);
+}
+async function sendInquiry(l, ta, btn){
+  const text = ta.value.trim(), msg = $('lMsg');
+  if (!text) return say(msg, 'Write a message first.', 'err');
+  busy(btn, true, 'Send message'); say(msg, '');
+  const conv = await sb.rpc('start_conversation', { other: l.seller, for_listing: l.id });
+  if (conv.error){ busy(btn, false, 'Send message'); return say(msg, niceError(conv.error), 'err'); }
+  const { error } = await sb.from('messages').insert({ conversation_id: conv.data, sender: G.uid, body: text });
+  if (error){ busy(btn, false, 'Send message'); return say(msg, niceError(error), 'err'); }
+  ta.disabled = true; btn.disabled = true; btn.textContent = 'Sent';
+  say(msg, 'Message sent. The seller gets an alert, and the chat shows up in your Chats tab.', 'good');
+}
+
+/* ----- sell something ----- */
+function openSell(){ say($('sMsg'), ''); $('sSheet').classList.remove('hidden'); $('sName').focus(); }
+function closeSell(){ $('sSheet').classList.add('hidden'); }
+$('sClose').onclick = closeSell;
+$('sSheet').addEventListener('click', e => { if (e.target === $('sSheet')) closeSell(); });
+
+function renderThumbs(){
+  const box = $('sThumbs'); box.textContent = '';
+  S.files.forEach((f, i) => {
+    const t = el('div', 'thumb');
+    const im = new Image(); im.alt = 'Photo ' + (i + 1);
+    im.onload = () => URL.revokeObjectURL(im.src);
+    im.src = URL.createObjectURL(f);
+    const x = el('button', 'x-btn', '\u2715'); x.type = 'button';
+    x.setAttribute('aria-label', 'Remove photo ' + (i + 1));
+    x.onclick = () => { S.files.splice(i, 1); renderThumbs(); };
+    t.append(im, x); box.appendChild(t);
+  });
+  $('sPhotoBtn').textContent = S.files.length ? 'Add more photos' : 'Add photos';
+  $('sPhotoBtn').disabled = S.files.length >= 4;
+}
+$('sPhotoBtn').onclick = () => $('sFile').click();
+$('sCameraBtn').onclick = () => $('sCameraFile').click();
+function addListingPhotos(input){
+  Array.from(input.files).forEach(f => { if (f.type.startsWith('image/') && S.files.length < 4) S.files.push(f); });
+  input.value = '';
+  renderThumbs();
+}
+$('sFile').addEventListener('change', () => addListingPhotos($('sFile')));
+$('sCameraFile').addEventListener('change', () => addListingPhotos($('sCameraFile')));
+function resetSell(){
+  ['sName', 'sPrice', 'sLoc', 'sDesc'].forEach(i => $(i).value = '');
+  $('sCat').value = ''; S.files = []; renderThumbs();
+}
+
+$('sPost').onclick = async () => {
+  const msg = $('sMsg'), btn = $('sPost');
+  const title = $('sName').value.trim();
+  const priceRaw = $('sPrice').value.replace(/[,\s]/g, '');
+  const category = $('sCat').value, loc = $('sLoc').value.trim(), desc = $('sDesc').value.trim();
+  if (title.length < 3) return say(msg, 'Give your item a name (at least 3 letters).', 'err');
+  if (!/^\d{1,8}$/.test(priceRaw)) return say(msg, 'Enter the price in Naira using numbers only. Use 0 if it is free.', 'err');
+  const price = parseInt(priceRaw, 10);
+  if (price > 10000000) return say(msg, 'That price is too high. Check the amount.', 'err');
+  if (!category) return say(msg, 'Choose a category.', 'err');
+  if (loc.length < 2) return say(msg, 'Where can the buyer pick it up on campus?', 'err');
+  btn.disabled = true; say(msg, '');
+  const uploaded = [], urls = [];
+  try {
+    for (let i = 0; i < S.files.length; i++){
+      btn.textContent = 'Uploading photo ' + (i + 1) + ' of ' + S.files.length + '...';
+      const blob = await compressImage(S.files[i]);
+      const path = G.uid + '/' + randomName() + (blob.type === 'image/webp' ? '.webp' : '.jpg');
+      const up = await sb.storage.from('listing-images').upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
+      if (up.error) throw up.error;
+      uploaded.push(path);
+      urls.push(sb.storage.from('listing-images').getPublicUrl(path).data.publicUrl);
+    }
+  } catch(e){
+    if (uploaded.length) sb.storage.from('listing-images').remove(uploaded);
+    btn.disabled = false; btn.textContent = 'Post listing';
+    return say(msg, 'A photo could not be uploaded. Try different pictures, or post without photos.', 'err');
+  }
+  btn.textContent = 'Posting...';
+  const { error } = await sb.from('listings').insert({
+    seller: G.uid, title, description: desc || null, price_naira: price,
+    category, pickup_location: loc, image_urls: urls
+  });
+  btn.disabled = false; btn.textContent = 'Post listing';
+  if (error){
+    if (uploaded.length) sb.storage.from('listing-images').remove(uploaded);
+    return say(msg, niceError(error), 'err');
+  }
+  resetSell(); closeSell(); window.scrollTo(0, 0);
+  loadListings(true);
+};
+
+/* ===== Shared helpers ===== */
+const AV_BASE = SUPABASE_URL + '/storage/v1/object/public/avatars/';
+function avatarEl(pr, cls){
+  const d = el('div', cls);
+  if (pr && pr.avatar_url && pr.avatar_url.startsWith(AV_BASE)){
+    const im = new Image(); im.src = pr.avatar_url; im.alt = ''; im.loading = 'lazy'; d.appendChild(im);
+  } else d.textContent = pr ? pr.username.charAt(0).toUpperCase() : '?';
+  return d;
+}
+function setBadge(b, n){ b.textContent = n > 99 ? '99+' : n; b.style.display = n > 0 ? 'grid' : 'none'; }
+function idList(res){ return (res.data || []).map(x => typeof x === 'string' ? x : Object.values(x)[0]); }
+
+/* ===== Badges and live updates ===== */
+async function refreshBadges(){
+  if (!G.uid) return;
+  const [n, m] = await Promise.all([
+    sb.from('notifications').select('id', { count:'exact', head:true }).eq('read', false),
+    sb.from('messages').select('conversation_id').is('read_at', null).neq('sender', G.uid).limit(500)
+  ]);
+  setBadge($('alertBadge'), n.count || 0);
+  setBadge($('chatBadge'), new Set((m.data || []).map(r => r.conversation_id)).size);
+}
+let RT = null;
+function startRealtime(){
+  stopRealtime();
+  RT = sb.channel('live-' + G.uid)
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'messages' }, onNewMessage)
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'notifications', filter:'user_id=eq.' + G.uid }, onNewNotif)
+    .subscribe();
+}
+function stopRealtime(){ if (RT){ sb.removeChannel(RT); RT = null; } }
+function onNewMessage(payload){
+  const m = payload.new;
+  if (CH.id && m.conversation_id === CH.id){
+    addMessage(m);
+    if (m.sender !== G.uid) markChatRead();
+    return;
+  }
+  if (m.sender === G.uid) return;
+  refreshBadges();
+  if (currentTab === 'chats' && F.mode === 'chats') loadChats();
+}
+function onNewNotif(payload){
+  if(payload && payload.new) showBrowserNotice(payload.new);
+  refreshBadges();
+  if (currentTab === 'alerts') loadAlerts();
+  if (currentTab === 'chats' && F.mode === 'friends') loadFriends();
+}
+function resetSocial(){
+  closeChat(true);
+  ['chList', 'alList', 'frResults', 'frIn', 'frList', 'frOut'].forEach(i => $(i).textContent = '');
+  setBadge($('alertBadge'), 0); setBadge($('chatBadge'), 0); setBadge($('frBadge'), 0);
+  F.rows = []; F.blocked = []; F.mode = 'chats'; G.me = null;
+  if ($('frBlocked')) $('frBlocked').textContent = '';
+  $('chTabChats').classList.add('on'); $('chTabFriends').classList.remove('on');
+  $('chatsView').classList.remove('hidden'); $('friendsView').classList.add('hidden');
+}
+
+/* ===== Chats list ===== */
+const F = { rows:[], blocked:[], mode:'chats' };
+const CSEL = 'id,user_a,user_b,listing_id,last_message_at,last_message_preview,a:profiles!user_a(id,username,verified,avatar_url),b:profiles!user_b(id,username,verified,avatar_url),listing:listings(title)';
+function setChatMode(mode){
+  F.mode = mode;
+  $('chTabChats').classList.toggle('on', mode === 'chats');
+  $('chTabFriends').classList.toggle('on', mode === 'friends');
+  $('chatsView').classList.toggle('hidden', mode !== 'chats');
+  $('friendsView').classList.toggle('hidden', mode !== 'friends');
+  if (mode === 'chats') loadChats(); else loadFriends();
+}
+$('chTabChats').onclick = () => setChatMode('chats');
+$('chTabFriends').onclick = () => setChatMode('friends');
+
+async function loadChats(){
+  const list = $('chList'), st = $('chStatus');
+  if (!list.children.length) st.textContent = 'Loading chats...';
+  const [cv, un] = await Promise.all([
+    sb.from('conversations').select(CSEL).not('last_message_preview', 'is', null)
+      .order('last_message_at', { ascending:false }).limit(50),
+    sb.from('messages').select('conversation_id').is('read_at', null).neq('sender', G.uid).limit(1000)
+  ]);
+  if (cv.error){ st.textContent = 'Could not load chats. Check your connection.'; return; }
+  const counts = {};
+  (un.data || []).forEach(r => { counts[r.conversation_id] = (counts[r.conversation_id] || 0) + 1; });
+  list.textContent = '';
+  cv.data.forEach(c => {
+    const other = c.user_a === G.uid ? c.b : c.a;
+    const about = c.listing && c.listing.title;
+    const row = el('button', 'crow glass'); row.type = 'button';
+    row.appendChild(avatarEl(other, 'gav'));
+    const main = el('div', 'cmain');
+    const top = el('div', 'cline');
+    const nm = el('strong', null, other ? '@' + other.username : 'Student');
+    if (other && other.verified) nm.appendChild(el('span', 'vbadge', 'Verified'));
+    top.append(nm, el('span', 'gtime', timeAgo(c.last_message_at)));
+    const bottom = el('div', 'cline');
+    bottom.appendChild(el('span', 'cprev', c.last_message_preview || ''));
+    bottom.lastChild.style.flex = '1';
+    if (counts[c.id]) bottom.appendChild(el('span', 'unread', String(counts[c.id])));
+    main.append(top, bottom);
+    if (about) main.appendChild(el('span', 'cabout', 'About: ' + about));
+    row.appendChild(main);
+    row.onclick = () => openChat(c.id, other, about);
+    list.appendChild(row);
+  });
+  st.textContent = cv.data.length ? '' : 'No chats yet. Message a seller in the Market, or add a friend.';
+}
+
+/* ===== Chat screen ===== */
+const CH = { id:null, ids:new Set(), oldest:null, other:null, ready:false };
+function fitChat(){
+  const v = window.visualViewport, c = $('chatView');
+  if (!v || c.classList.contains('hidden')) return;
+  c.style.top = v.offsetTop + 'px'; c.style.height = v.height + 'px'; c.style.bottom = 'auto';
+}
+if (window.visualViewport){
+  visualViewport.addEventListener('resize', fitChat);
+  visualViewport.addEventListener('scroll', fitChat);
+}
+function bubble(m){
+  const b = el('div', 'bub ' + (m.sender === G.uid ? 'me' : 'them'));
+  b.appendChild(document.createTextNode(m.body));
+  b.appendChild(el('span', 'btime', new Date(m.created_at).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' })));
+  return b;
+}
+function addMessage(m){
+  if (!CH.ready || CH.ids.has(m.id)) return;
+  CH.ids.add(m.id);
+  const box = $('chMsgs');
+  const near = box.scrollHeight - box.scrollTop - box.clientHeight < 160;
+  box.appendChild(bubble(m));
+  if (near || m.sender === G.uid) box.scrollTop = box.scrollHeight;
+}
+async function openChat(id, other, about){
+  CH.id = id; CH.ids = new Set(); CH.oldest = null; CH.other = other; CH.ready = false;
+  const nm = $('chName'); nm.textContent = other ? '@' + other.username : 'Chat';
+  if (other && other.verified) nm.appendChild(el('span', 'vbadge', 'Verified'));
+  $('chAbout').textContent = about ? 'About: ' + about : '';
+  $('chMsgs').textContent = ''; $('chInput').value = ''; $('chInput').style.height = 'auto'; say($('chErr'), '');
+  $('chatView').classList.remove('hidden'); document.body.style.overflow = 'hidden'; fitChat();
+  await loadMessages(true);
+  markChatRead();
+}
+async function openChatById(id){
+  const { data, error } = await sb.from('conversations').select(CSEL).eq('id', id).maybeSingle();
+  if (error || !data){ alert('That chat is no longer available.'); return; }
+  openChat(data.id, data.user_a === G.uid ? data.b : data.a, data.listing && data.listing.title);
+}
+async function loadMessages(initial){
+  const box = $('chMsgs');
+  let q = sb.from('messages').select('id,sender,body,created_at').eq('conversation_id', CH.id)
+    .order('created_at', { ascending:false }).limit(50);
+  if (!initial && CH.oldest) q = q.lt('created_at', CH.oldest);
+  const { data, error } = await q;
+  if (error){ say($('chErr'), 'Could not load messages. Check your connection.', 'err'); return; }
+  say($('chErr'), '');
+  const rows = data.slice().reverse();
+  const prevH = box.scrollHeight;
+  if (initial) box.textContent = '';
+  else { const old = box.querySelector('.gmore'); if (old) old.remove(); }
+  const frag = document.createDocumentFragment();
+  if (data.length === 50){
+    const more = el('button', 'btn ghost gmore', 'Load earlier messages'); more.type = 'button';
+    more.onclick = () => loadMessages(false);
+    frag.appendChild(more);
+  }
+  rows.forEach(m => { if (!CH.ids.has(m.id)){ CH.ids.add(m.id); frag.appendChild(bubble(m)); } });
+  box.insertBefore(frag, initial ? null : box.firstChild);
+  if (rows.length) CH.oldest = rows[0].created_at;
+  box.scrollTop = initial ? box.scrollHeight : box.scrollHeight - prevH;
+  CH.ready = true;
+}
+async function markChatRead(){
+  if (!CH.id) return;
+  await sb.from('messages').update({ read_at: new Date().toISOString() })
+    .eq('conversation_id', CH.id).neq('sender', G.uid).is('read_at', null);
+  await sb.from('notifications').update({ read: true })
+    .eq('ref_id', CH.id).in('type', ['message', 'inquiry']).eq('read', false);
+  refreshBadges();
+}
+function closeChat(silent){
+  const v = $('chatView');
+  v.classList.add('hidden'); v.style.top = ''; v.style.height = ''; v.style.bottom = '';
+  document.body.style.overflow = '';
+  CH.id = null; CH.ready = false;
+  if (!silent && G.uid){ refreshBadges(); if (currentTab === 'chats' && F.mode === 'chats') loadChats(); }
+}
+async function sendChat(){
+  const ta = $('chInput'), body = ta.value.trim();
+  if (!body || !CH.id) return;
+  $('chSend').disabled = true;
+  const { data, error } = await sb.from('messages')
+    .insert({ conversation_id: CH.id, sender: G.uid, body }).select('id,sender,body,created_at').single();
+  $('chSend').disabled = false;
+  if (error){
+    const rls = (error.message || '').toLowerCase().includes('row-level security');
+    return say($('chErr'), rls ? 'You can\'t send messages here any more. You may no longer be friends.' : niceError(error), 'err');
+  }
+  say($('chErr'), '');
+  ta.value = ''; ta.style.height = 'auto';
+  addMessage(data);
+  ta.focus();
+}
+$('chBack').onclick = () => closeChat(false);
+$('chSend').onclick = sendChat;
+$('chInput').addEventListener('input', () => {
+  const t = $('chInput'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px';
+});
+$('chInput').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); sendChat(); } });
+
+/* ===== Friends ===== */
+function otherOf(row){ return row.requester === G.uid ? row.adr : row.req; }
+function relationOf(uid){
+  return F.rows.find(r => r.requester === uid || r.addressee === uid) || null;
+}
+function personRow(pr, actions){
+  const r = el('div', 'frow glass');
+  r.appendChild(avatarEl(pr, 'gav'));
+  const who = el('div', 'gwho');
+  const nm = el('strong', null, '@' + pr.username);
+  if (pr.verified) nm.appendChild(el('span', 'vbadge', 'Verified'));
+  who.appendChild(nm); r.appendChild(who);
+  actions.forEach(([label, cls, fn]) => {
+    const b = el('button', 'sbtn ' + (cls || ''), label); b.type = 'button';
+    b.onclick = () => fn(b);
+    r.appendChild(b);
+  });
+  if (pr.id && pr.id !== G.uid && !F.blocked.some(x => x.blocked_id === pr.id)) {
+    const block = el('button', 'sbtn warn', 'Block'); block.type = 'button';
+    block.onclick = () => blockUser(pr); r.appendChild(block);
+  }
+  return r;
+}
+async function loadFriends(){
+  const { data, error } = await sb.from('friendships')
+    .select('id,requester,addressee,status,created_at,req:profiles!requester(id,username,verified,avatar_url),adr:profiles!addressee(id,username,verified,avatar_url)')
+    .order('created_at', { ascending:false });
+  if (error){ $('frStatus').textContent = 'Could not load friends. Check your connection.'; return; }
+  $('frStatus').textContent = '';
+  F.rows = data;
+  await loadBlocked();
+  renderFriends();
+  runSearch();
+}
+function renderFriends(){
+  const incoming = F.rows.filter(r => r.status === 'pending' && r.addressee === G.uid);
+  const outgoing = F.rows.filter(r => r.status === 'pending' && r.requester === G.uid);
+  const friends = F.rows.filter(r => r.status === 'accepted');
+  setBadge($('frBadge'), incoming.length);
+  const fill = (id, rows, empty, build) => {
+    const box = $(id); box.textContent = '';
+    if (!rows.length){ box.appendChild(el('div', 'hint', empty)); return; }
+    rows.forEach(r => box.appendChild(build(r)));
+  };
+  fill('frIn', incoming, 'No requests right now.', r => personRow(otherOf(r), [
+    ['Accept', 'pri', () => acceptRequest(r)],
+    ['Decline', 'warn', () => removeFriendship(r, null)]
+  ]));
+  fill('frList', friends, 'No friends yet. Search a username above.', r => personRow(otherOf(r), [
+    ['Message', 'pri', () => messageUser(otherOf(r))],
+    ['Unfriend', 'warn', () => removeFriendship(r, 'Unfriend @' + otherOf(r).username + '? You will no longer be able to chat.')]
+  ]));
+  fill('frOut', outgoing, 'No pending requests.', r => personRow(otherOf(r), [
+    ['Cancel', 'warn', () => removeFriendship(r, null)]
+  ]));
+  renderBlocked();
+}
+async function loadBlocked(){
+  const { data, error } = await sb.from('user_blocks').select('blocked_id,created_at,profile:profiles!user_blocks_blocked_id_fkey(id,username,verified,avatar_url)').order('created_at', {ascending:false});
+  if (error) { $('frStatus').textContent = 'Could not load blocked users. Apply the Block Users SQL migration first.'; return; }
+  F.blocked = data || [];
+}
+function renderBlocked(){
+  const box = $('frBlocked'); if (!box) return; box.textContent = '';
+  if (!F.blocked.length){ box.appendChild(el('div','hint','You have not blocked anyone.')); return; }
+  F.blocked.forEach(item => {
+    const pr = item.profile || {id:item.blocked_id,username:'Student'};
+    const row = el('div','frow glass'); row.appendChild(avatarEl(pr,'gav'));
+    const who = el('div','gwho'); who.appendChild(el('strong',null,'@'+pr.username)); row.appendChild(who);
+    const b = el('button','sbtn pri','Unblock'); b.type='button'; b.onclick=()=>unblockUser(pr); row.appendChild(b); box.appendChild(row);
+  });
+}
+async function blockUser(pr){
+  if (!confirm('Block @'+pr.username+'? They will no longer be able to interact with you, and you will not see each other in supported feeds or chats.')) return;
+  const {error}=await sb.from('user_blocks').insert({blocker_id:G.uid,blocked_id:pr.id});
+  if(error) return alert(niceError(error));
+  await loadFriends();
+  alert('@'+pr.username+' has been blocked.');
+}
+async function unblockUser(pr){
+  if (!confirm('Unblock @'+pr.username+'?')) return;
+  const {error}=await sb.from('user_blocks').delete().eq('blocked_id',pr.id);
+  if(error) return alert(niceError(error));
+  await loadFriends();
+}
+async function acceptRequest(row){
+  const { error } = await sb.from('friendships').update({ status:'accepted' }).eq('id', row.id);
+  if (error) return alert(niceError(error));
+  loadFriends(); refreshBadges();
+}
+async function removeFriendship(row, question){
+  if (question && !confirm(question)) return;
+  const { error } = await sb.from('friendships').delete().eq('id', row.id);
+  if (error) return alert(niceError(error));
+  loadFriends();
+}
+async function sendRequest(u, btn){
+  btn.disabled = true;
+  const { error } = await sb.from('friendships').insert({ requester: G.uid, addressee: u.id, status:'pending' });
+  if (error && error.code !== '23505'){ btn.disabled = false; return alert(niceError(error)); }
+  loadFriends();
+}
+async function messageUser(u){
+  const { data, error } = await sb.rpc('start_conversation', { other: u.id });
+  if (error) return alert(niceError(error));
+  openChat(data, u, null);
+}
+let frTimer;
+$('frSearch').addEventListener('input', () => { clearTimeout(frTimer); frTimer = setTimeout(runSearch, 350); });
+async function runSearch(){
+  const q = $('frSearch').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, ''), box = $('frResults');
+  if (q.length < 2){ box.textContent = ''; return; }
+  const { data, error } = await sb.from('profiles').select('id,username,verified,avatar_url')
+    .ilike('username', q + '%').eq('banned', false).neq('id', G.uid).order('username').limit(10);
+  if (q !== $('frSearch').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '')) return;
+  box.textContent = '';
+  if (error){ box.appendChild(el('div', 'hint', 'Search failed. Try again.')); return; }
+  if (!data.length){ box.appendChild(el('div', 'hint', 'No student found with that username.')); return; }
+  const blockedIds = new Set(F.blocked.map(x => x.blocked_id));
+  const eligibility = await Promise.all(data.map(async u => {
+    if (blockedIds.has(u.id)) return false;
+    const check = await sb.rpc('can_interact_with_user', { p_user: u.id });
+    return !check.error && check.data === true;
+  }));
+  data.filter((u, i) => eligibility[i]).forEach(u => {
+    const rel = relationOf(u.id);
+    let actions;
+    if (!rel) actions = [['Add friend', 'pri', b => sendRequest(u, b)]];
+    else if (rel.status === 'accepted') actions = [['Message', 'pri', () => messageUser(u)]];
+    else if (rel.addressee === G.uid) actions = [['Accept', 'pri', () => acceptRequest(rel)]];
+    else actions = [['Requested', '', () => {}]];
+    const row = personRow(u, actions);
+    if (rel && rel.status === 'pending' && rel.requester === G.uid) row.querySelector('.sbtn').disabled = true;
+    box.appendChild(row);
+  });
+}
+
+/* ===== Alerts ===== */
+const ALERT_ICON = { announcement:'📢', like:'\u2665', comment:'\u{1F4AC}', echo:'\u{1F501}', friend_request:'\u{1F44B}', friend_accept:'\u{1F91D}', message:'\u2709\uFE0F', inquiry:'\u{1F6CD}\uFE0F' };
+function alertText(n){
+  const who = n.by ? '@' + n.by.username : 'Someone';
+  switch (n.type){
+    case 'like': return who + ' liked your gossip';
+    case 'comment': return n.by ? who + ' commented on your gossip' : 'Someone commented anonymously on your gossip';
+    case 'echo': return who + ' echoed your gossip';
+    case 'friend_request': return who + ' sent you a friend request';
+    case 'friend_accept': return who + ' accepted your friend request';
+    case 'message': return who + ' sent you a message';
+    case 'inquiry': return who + ' is asking about your listing';
+    case 'announcement': return n.message || 'New campus announcement';
+    default: return 'New activity';
+  }
+}
+async function loadAlerts(){
+  const list = $('alList'), st = $('alStatus');
+  if (!list.children.length) st.textContent = 'Loading alerts...';
+  const { data, error } = await sb.from('notifications')
+    .select('id,type,actor,ref_id,read,message,created_at,by:profiles!actor(username,verified)')
+    .order('created_at', { ascending:false }).limit(40);
+  if (error){ st.textContent = 'Could not load alerts. Check your connection.'; return; }
+  list.textContent = '';
+  data.forEach(n => {
+    const row = el('button', 'arow glass' + (n.read ? '' : ' new')); row.type = 'button';
+    row.appendChild(el('div', 'aico', ALERT_ICON[n.type] || '\u{1F514}'));
+    const t = el('div', 'atext');
+    t.append(el('strong', null, alertText(n)), el('span', 'gtime', timeAgo(n.created_at)));
+    row.appendChild(t);
+    row.onclick = () => onAlert(n, row);
+    list.appendChild(row);
+  });
+  st.textContent = data.length ? '' : 'No alerts yet. Likes, comments, Echoes, friend requests and messages show up here.';
+  setBadge($('alertBadge'), data.filter(n => !n.read).length);
+}
+async function onAlert(n, row){
+  if (!n.read){
+    n.read = true; row.classList.remove('new');
+    sb.from('notifications').update({ read: true }).eq('id', n.id).then(refreshBadges);
+  }
+  if (n.type === 'message' || n.type === 'inquiry') openChatById(n.ref_id);
+  else if (n.type === 'friend_request' || n.type === 'friend_accept'){ openTab('chats'); setChatMode('friends'); }
+  else if (n.type === 'comment') openGossipById(n.ref_id);
+  else openTab('gossips');
+}
+async function openGossipById(id){
+  const { data, error } = await sb.from('gossips').select(GSEL).eq('id', id).maybeSingle();
+  if (error || !data){ alert('That gossip is no longer available.'); return; }
+  data.cbtn = document.createElement('button');
+  openComments(data);
+}
+$('alReadAll').onclick = async () => {
+  await sb.from('notifications').update({ read: true }).eq('read', false);
+  loadAlerts(); refreshBadges();
+};
+
+/* ===== Me ===== */
+function paintMeAvatar(){
+  const a = $('meAvatar'); a.textContent = '';
+  const me = G.me || { username:'?' };
+  if (me.avatar_url && me.avatar_url.startsWith(AV_BASE)){
+    const im = new Image(); im.src = me.avatar_url; im.alt = ''; a.appendChild(im);
+  } else a.textContent = me.username.charAt(0).toUpperCase();
+}
+async function loadMeStats(){
+  const [g, l, f] = await Promise.all([
+    sb.rpc('my_gossip_ids'),
+    sb.from('listings').select('id', { count:'exact', head:true }).eq('seller', G.uid),
+    sb.from('friendships').select('id', { count:'exact', head:true }).eq('status', 'accepted')
+  ]);
+  $('stG').textContent = g.error ? G.mine.size : idList(g).length;
+  $('stL').textContent = l.count || 0;
+  $('stF').textContent = f.count || 0;
+}
+async function avatarBlob(file){
+  const bmp = await loadBitmap(file);
+  const side = Math.min(bmp.width, bmp.height);
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256);
+  let blob = await canvasBlob(c, 'image/webp', 0.82);
+  if (!blob || blob.type !== 'image/webp') blob = await canvasBlob(c, 'image/jpeg', 0.82);
+  if (!blob || blob.size > 190 * 1024) throw new Error('avatar too big');
+  return blob;
+}
+$('mePhoto').onclick = () => $('meFile').click();
+$('meAvatar').onclick = () => $('meFile').click();
+$('meFile').addEventListener('change', async () => {
+  const f = $('meFile').files[0], msg = $('meMsg');
+  $('meFile').value = '';
+  if (!f || !f.type.startsWith('image/')) return;
+  say(msg, 'Uploading your picture...', 'good');
+  try {
+    const blob = await avatarBlob(f);
+    const path = G.uid + '/avatar';
+    const up = await sb.storage.from('avatars').upload(path, blob, { upsert:true, contentType: blob.type, cacheControl:'3600' });
+    if (up.error) throw up.error;
+    const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+    const { error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', G.uid);
+    if (error) throw error;
+    G.me.avatar_url = url; paintMeAvatar();
+    say(msg, 'Profile picture updated.', 'good');
+  } catch(e){
+    say(msg, 'Could not update your picture. Try a different photo.', 'err');
+  }
+});
+
+/* ----- my gossips and listings ----- */
+const AC = { mode:'gossips' };
+function openActivity(mode){ AC.mode = mode || 'gossips'; $('aSheet').classList.remove('hidden'); renderActivity(); }
+function closeActivity(){ $('aSheet').classList.add('hidden'); }
+async function renderActivity(){
+  const mode = AC.mode, isG = mode === 'gossips', list = $('aList'), st = $('aStatus');
+  $('aTabG').classList.toggle('on', isG); $('aTabL').classList.toggle('on', !isG);
+  list.className = isG ? '' : 'lgrid'; list.textContent = ''; st.textContent = 'Loading...';
+  if (isG){
+    const ids = await sb.rpc('my_gossip_ids');
+    if (AC.mode !== mode) return;
+    if (ids.error){ st.textContent = 'Could not load your gossips.'; return; }
+    const arr = idList(ids);
+    arr.forEach(i => G.mine.add(i));
+    if (!arr.length){ st.textContent = 'You have not posted any gossips yet.'; return; }
+    const { data, error } = await sb.from('gossips').select(GSEL).in('id', arr.slice(0, 30)).order('created_at', { ascending:false });
+    if (AC.mode !== mode) return;
+    if (error){ st.textContent = 'Could not load your gossips.'; return; }
+    await loadLiked(data);
+    st.textContent = '';
+    data.forEach(x => list.appendChild(gossipCard(x)));
+  } else {
+    const { data, error } = await sb.from('listings').select(LSEL).eq('seller', G.uid)
+      .order('created_at', { ascending:false }).limit(40);
+    if (AC.mode !== mode) return;
+    if (error){ st.textContent = 'Could not load your listings.'; return; }
+    st.textContent = data.length ? '' : 'You have not posted any listings yet.';
+    data.forEach(x => list.appendChild(listingCard(x)));
+  }
+}
+$('meMine').onclick = () => openActivity('gossips');
+$('aClose').onclick = closeActivity;
+$('aSheet').addEventListener('click', e => { if (e.target === $('aSheet')) closeActivity(); });
+$('aTabG').onclick = () => { AC.mode = 'gossips'; renderActivity(); };
+$('aTabL').onclick = () => { AC.mode = 'listings'; renderActivity(); };
+
+/* ----- change password ----- */
+function closePw(){ $('pSheet').classList.add('hidden'); }
+$('mePw').onclick = () => { $('pw1').value = ''; $('pw2').value = ''; say($('pwMsg'), ''); $('pSheet').classList.remove('hidden'); $('pw1').focus(); };
+$('pClose').onclick = closePw;
+$('pSheet').addEventListener('click', e => { if (e.target === $('pSheet')) closePw(); });
+$('pwSave').onclick = async () => {
+  const msg = $('pwMsg'), p1 = $('pw1').value, p2 = $('pw2').value;
+  if (p1.length < 8) return say(msg, 'Password must be at least 8 characters.', 'err');
+  if (p1 !== p2) return say(msg, 'The two passwords don\'t match.', 'err');
+  busy($('pwSave'), true, 'Save password');
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  busy($('pwSave'), false, 'Save password');
+  if (error) return say(msg, niceError(error), 'err');
+  say(msg, 'Password changed.', 'good');
+  setTimeout(closePw, 1500);
+};
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY'){ recovering = true; showView('resetView'); return; }
+  setTimeout(() => route(session), 0);   /* keeps Supabase from locking up */
+});
+</script>
+</body>
+</html>
