@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061526">
+<title>Unimaid Live</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --blue:#1E9BE0; --yellow:#FFD60A; --flame:#FF5A1F; --green:#2E8B3D;
+  --radius:20px;
+}
+[data-theme="dark"]{
+  --bg1:#061526; --bg2:#0B2A4A;
+  --glow1:rgba(30,155,224,.45); --glow2:rgba(255,214,10,.16);
+  --glass:rgba(255,255,255,.08); --glass-strong:rgba(10,30,52,.72);
+  --edge:rgba(255,255,255,.18); --shine:rgba(255,255,255,.28);
+  --text:#F2F7FC; --muted:#9DB4CC;
+  --primary:#1E9BE0; --primary2:#5CC0F5; --on-primary:#04121f;
+  --field:rgba(255,255,255,.07); --shadow:0 10px 40px rgba(0,0,0,.35);
+  --err:#FF8A5C; --ok:#5FD07A;
+}
+[data-theme="light"]{
+  --bg1:#EAF5FF; --bg2:#FFFFFF;
+  --glow1:rgba(30,155,224,.30); --glow2:rgba(255,214,10,.30);
+  --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.85);
+  --edge:rgba(255,255,255,.9); --shine:rgba(255,255,255,1);
+  --text:#0B1F33; --muted:#4B6580;
+  --primary:#0F7FC4; --primary2:#2BA6EA; --on-primary:#ffffff;
+  --field:rgba(11,31,51,.06); --shadow:0 10px 36px rgba(15,80,140,.16);
+  --err:#C23A0B; --ok:#1E7A31;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--text); line-height:1.45;
+  background:
+    radial-gradient(520px 420px at 12% 8%,var(--glow1),transparent 70%),
+    radial-gradient(460px 380px at 92% 30%,var(--glow2),transparent 70%),
+    radial-gradient(520px 460px at 30% 100%,var(--glow1),transparent 70%),
+    linear-gradient(160deg,var(--bg1),var(--bg2));
+  background-attachment:fixed;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.glass{
+  background:var(--glass);
+  border:1px solid var(--edge);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow), inset 0 1px 0 var(--shine);
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:var(--glass-strong)}
+}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+
+/* ---------- Auth ---------- */
+.auth-wrap{max-width:440px;margin:0 auto;padding:22px 16px 40px}
+.brand{display:flex;flex-direction:column;align-items:center;text-align:center;margin:14px 0 18px}
+.brand img{width:84px;height:84px;object-fit:contain;border-radius:50%;background:#fff;padding:4px;
+  box-shadow:0 8px 28px rgba(30,155,224,.45), 0 0 0 3px var(--yellow)}
+.brand h1{margin:12px 0 2px;font-size:1.9rem;letter-spacing:-.02em}
+.brand h1 span{color:var(--blue)}
+.brand p{margin:0;color:var(--muted);font-size:.95rem}
+.card{padding:20px 18px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:18px;
+  background:var(--field);border-radius:14px}
+.seg button{border:0;background:transparent;padding:10px;border-radius:11px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--primary);color:var(--on-primary);box-shadow:0 4px 14px rgba(30,155,224,.4)}
+label{display:block;font-size:.88rem;font-weight:600;margin:12px 0 6px}
+input[type=email],input[type=password],input[type=text]{
+  width:100%;padding:13px 14px;border-radius:13px;border:1px solid var(--edge);
+  background:var(--field);color:var(--text);font:inherit;font-size:1rem}
+input::placeholder{color:var(--muted);opacity:.8}
+.hint{font-size:.8rem;margin-top:5px;min-height:1.1em;color:var(--muted)}
+.hint.ok{color:var(--ok)} .hint.bad{color:var(--err)}
+.check{display:flex;gap:10px;align-items:flex-start;margin:16px 0 4px;font-size:.84rem;color:var(--muted)}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--blue);flex:none}
+.btn{width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;font-weight:700;font-size:1rem;
+  color:var(--on-primary);background:linear-gradient(135deg,var(--primary),var(--primary2));
+  box-shadow:0 8px 22px rgba(30,155,224,.4), inset 0 1px 0 rgba(255,255,255,.4)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:var(--field);color:var(--text);box-shadow:none;border:1px solid var(--edge)}
+.link{background:none;border:0;color:var(--primary);font-weight:600;padding:8px 0;margin-top:6px;width:100%;text-align:center}
+.msg{margin-top:14px;padding:11px 13px;border-radius:12px;font-size:.9rem;display:none}
+.msg.show{display:block}
+.msg.err{background:rgba(255,90,31,.14);color:var(--err);border:1px solid rgba(255,90,31,.4)}
+.msg.good{background:rgba(46,139,61,.16);color:var(--ok);border:1px solid rgba(46,139,61,.45)}
+.theme-float{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:5}
+.icon-btn{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--edge);background:var(--glass)}
+@supports (backdrop-filter:blur(1px)){.icon-btn{backdrop-filter:blur(14px)}}
+
+/* ---------- App shell ---------- */
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;margin:8px 8px 0;padding:8px 8px 6px}
+.topline{display:flex;align-items:center;gap:10px;padding:2px 6px 8px}
+.topline img{width:30px;height:30px;border-radius:50%;background:#fff;padding:2px;object-fit:contain}
+.topline strong{font-size:1.05rem;letter-spacing:-.01em;flex:1}
+.topline strong span{color:var(--blue)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tab{position:relative;border:0;background:transparent;padding:8px 2px 7px;border-radius:14px;
+  display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.7rem;font-weight:600;color:var(--muted)}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--primary);background:var(--field);box-shadow:inset 0 -3px 0 var(--yellow)}
+.badge{position:absolute;top:2px;right:18%;min-width:17px;height:17px;padding:0 4px;border-radius:9px;
+  background:var(--flame);color:#fff;font-size:.65rem;display:none;place-items:center}
+@media (max-width:340px){.tab span{display:none}}
+.page{max-width:640px;margin:0 auto;padding:14px 12px 40px}
+.empty{padding:26px 18px;text-align:center}
+.empty h2{margin:0 0 6px;font-size:1.15rem}
+.empty p{margin:0;color:var(--muted)}
+.me-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;font-weight:800;
+  background:linear-gradient(135deg,var(--blue),var(--green));color:#fff}
+.vbadge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:700;
+  background:var(--yellow);color:#1a1400}
+.vbadge.no{background:var(--field);color:var(--muted);border:1px solid var(--edge)}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.tab,.seg button{transition:transform .12s ease, background .2s ease}
+  .btn:active{transform:scale(.98)}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH ============ -->
+<div id="authView" class="hidden">
+  <button class="icon-btn theme-float" data-theme-toggle aria-label="Switch dark or light mode" title="Switch theme">
+    <span class="theme-ico">🌙</span>
+  </button>
+  <div class="auth-wrap">
+    <div class="brand">
+      <img src="logo.jpg" alt="University of Maiduguri crest" onerror="this.style.display='none'">
+      <h1>Unimaid <span>Live</span></h1>
+      <p>The campus feed, market and chat for UNIMAID students.</p>
+    </div>
+
+    <div class="card glass">
+      <div class="seg" role="tablist">
+        <button id="tabLogin" class="on" type="button" role="tab">Log in</button>
+        <button id="tabSignup" type="button" role="tab">Sign up</button>
+      </div>
+
+      <!-- LOGIN -->
+      <form id="loginForm" novalidate>
+        <label for="liEmail">Email</label>
+        <input id="liEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <label for="liPass">Password</label>
+        <input id="liPass" type="password" autocomplete="current-password" placeholder="Your password">
+        <button class="btn" id="liBtn" type="submit">Log in</button>
+        <button class="link" id="forgotBtn" type="button">Forgot password?</button>
+      </form>
+
+      <!-- SIGNUP -->
+      <form id="signupForm" class="hidden" novalidate>
+        <label for="suEmail">Email</label>
+        <input id="suEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <label for="suUser">Username</label>
+        <input id="suUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="e.g. seven_stc">
+        <div id="userHint" class="hint">3 to 20 characters: letters, numbers and underscore. You can't change it later.</div>
+        <label for="suMatric">Matric number</label>
+        <input id="suMatric" type="text" autocomplete="off" autocapitalize="characters" maxlength="25" placeholder="Your matric number">
+        <div class="hint">Private. Only admins can see it, and it's used for the Verified badge.</div>
+        <label for="suPass">Password</label>
+        <input id="suPass" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+        <label for="suPass2">Confirm password</label>
+        <input id="suPass2" type="password" autocomplete="new-password" placeholder="Type it again">
+        <label class="check">
+          <input id="suTerms" type="checkbox">
+          <span>I agree to the community rules: no bullying, threats or scams. I understand that anonymous posts can still be traced by admins if rules are broken.</span>
+        </label>
+        <button class="btn" id="suBtn" type="submit">Create account</button>
+      </form>
+
+      <!-- FORGOT -->
+      <form id="forgotForm" class="hidden" novalidate>
+        <p style="margin:0 0 4px;color:var(--muted);font-size:.92rem">Enter your email and we'll send a link to set a new password.</p>
+        <label for="fpEmail">Email</label>
+        <input id="fpEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+        <button class="btn" id="fpBtn" type="submit">Send reset link</button>
+        <button class="link" id="backBtn" type="button">Back to log in</button>
+      </form>
+
+      <div id="authMsg" class="msg" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ NEW PASSWORD ============ -->
+<div id="resetView" class="hidden">
+  <div class="auth-wrap">
+    <div class="brand"><h1>New <span>password</span></h1><p>Choose a new password for your account.</p></div>
+    <form id="resetForm" class="card glass" novalidate>
+      <label for="rpPass">New password</label>
+      <input id="rpPass" type="password" autocomplete="new-password" placeholder="At least 8 characters">
+      <label for="rpPass2">Confirm new password</label>
+      <input id="rpPass2" type="password" autocomplete="new-password" placeholder="Type it again">
+      <button class="btn" id="rpBtn" type="submit">Save password</button>
+      <div id="resetMsg" class="msg" role="status" aria-live="polite"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="appView" class="hidden">
+  <header class="topbar glass">
+    <div class="topline">
+      <img src="logo.jpg" alt="" onerror="this.style.display='none'">
+      <strong>Unimaid <span>Live</span></strong>
+    </div>
+    <nav class="tabs" aria-label="Main">
+      <button class="tab on" data-tab="gossips">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Gossips</span>
+      </button>
+      <button class="tab" data-tab="market">
+        <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>Market</span>
+      </button>
+      <button class="tab" data-tab="chats">
+        <svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg><span>Chats</span>
+      </button>
+      <button class="tab" data-tab="alerts">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Alerts</span>
+        <i class="badge" id="alertBadge">0</i>
+      </button>
+      <button class="tab" data-tab="me">
+        <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Me</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section id="pg-gossips" class="glass empty"><h2>Gossips</h2><p>The feed arrives in the next step.</p></section>
+    <section id="pg-market" class="glass empty hidden"><h2>Market</h2><p>Buying and selling arrives in a later step.</p></section>
+    <section id="pg-chats" class="glass empty hidden"><h2>Chats</h2><p>Friends and messages arrive in a later step.</p></section>
+    <section id="pg-alerts" class="glass empty hidden"><h2>Alerts</h2><p>Likes, comments and requests will show here.</p></section>
+    <section id="pg-me" class="glass card hidden">
+      <div class="me-row">
+        <div class="avatar" id="meAvatar">?</div>
+        <div><strong id="meName">...</strong><span id="meBadge" class="vbadge no">Not verified</span>
+          <div class="hint" id="meEmail"></div></div>
+      </div>
+      <button class="btn ghost" type="button" data-theme-toggle><span class="theme-ico">🌙</span>&nbsp; Switch dark / light mode</button>
+      <button class="btn ghost" id="logoutBtn" type="button">Log out</button>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ===== Supabase connection ===== */
+const SUPABASE_URL = 'https://sngdihvcpnddickkpwjy.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNuZ2RpaHZjcG5kZGlja2twd2p5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMzMxNDgsImV4cCI6MjExMjcwOTE0OH0.qP0cBT56VyDeM96mKraoph4v8M2JuMNXcjzQ2yCO1A0';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+let recovering = false;
+
+/* ===== Theme (dark / light) ===== */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('.theme-ico').forEach(e => e.textContent = t === 'dark' ? '🌙' : '☀️');
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.content = t === 'dark' ? '#061526' : '#EAF5FF';
+}
+(function initTheme(){
+  let t = null;
+  try { t = localStorage.getItem('ul-theme'); } catch(e){}
+  if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  applyTheme(t);
+})();
+document.querySelectorAll('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('ul-theme', next); } catch(e){}
+}));
+
+/* ===== Helpers ===== */
+function showView(name){
+  ['authView','resetView','appView'].forEach(v => $(v).classList.toggle('hidden', v !== name));
+}
+function say(el, text, kind){
+  el.textContent = text || '';
+  el.className = 'msg' + (text ? ' show ' + kind : '');
+}
+function busy(btn, on, label){
+  btn.disabled = on;
+  if (label) btn.textContent = on ? 'Please wait...' : label;
+}
+function niceError(err){
+  const m = (err && err.message || '').toLowerCase();
+  if (m.includes('invalid login')) return 'Wrong email or password. Check them and try again.';
+  if (m.includes('already registered') || m.includes('already been registered')) return 'This email already has an account. Log in instead.';
+  if (m.includes('database error')) return 'That username is probably taken. Try a different one.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
+  if (m.includes('password')) return 'Password problem: ' + err.message;
+  if (m.includes('fetch') || m.includes('network')) return 'No connection. Check your data and try again.';
+  return err && err.message ? err.message : 'Something went wrong. Try again.';
+}
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+/* ===== Auth form switching ===== */
+function showForm(which){
+  $('loginForm').classList.toggle('hidden', which !== 'login');
+  $('signupForm').classList.toggle('hidden', which !== 'signup');
+  $('forgotForm').classList.toggle('hidden', which !== 'forgot');
+  $('tabLogin').classList.toggle('on', which === 'login');
+  $('tabSignup').classList.toggle('on', which === 'signup');
+  document.querySelector('.seg').classList.toggle('hidden', which === 'forgot');
+  say($('authMsg'), '');
+}
+$('tabLogin').onclick = () => showForm('login');
+$('tabSignup').onclick = () => showForm('signup');
+$('forgotBtn').onclick = () => showForm('forgot');
+$('backBtn').onclick = () => showForm('login');
+
+/* ===== Live username check ===== */
+let userTimer, usernameGood = false;
+$('suUser').addEventListener('input', () => {
+  clearTimeout(userTimer);
+  const hint = $('userHint');
+  const u = $('suUser').value.trim().toLowerCase();
+  usernameGood = false;
+  if (!u){ hint.className='hint'; hint.textContent='3 to 20 characters: letters, numbers and underscore. You can\'t change it later.'; return; }
+  if (!/^[a-z0-9_]{3,20}$/.test(u)){ hint.className='hint bad'; hint.textContent='Use 3 to 20 letters, numbers or underscores. No spaces.'; return; }
+  hint.className='hint'; hint.textContent='Checking...';
+  userTimer = setTimeout(async () => {
+    const { data, error } = await sb.rpc('username_available', { u });
+    if ($('suUser').value.trim().toLowerCase() !== u) return;
+    if (error){ hint.className='hint'; hint.textContent='Could not check right now. We\'ll check again when you sign up.'; usernameGood = true; return; }
+    usernameGood = !!data;
+    hint.className = 'hint ' + (data ? 'ok' : 'bad');
+    hint.textContent = data ? '@' + u + ' is available' : '@' + u + ' is taken. Try another.';
+  }, 450);
+});
+
+/* ===== Sign up ===== */
+$('signupForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('authMsg');
+  const email = $('suEmail').value.trim();
+  const username = $('suUser').value.trim().toLowerCase();
+  const matric = $('suMatric').value.trim().toUpperCase();
+  const p1 = $('suPass').value, p2 = $('suPass2').value;
+  if (!emailOk(email)) return say(msg, 'Enter a valid email address.', 'err');
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return say(msg, 'Username must be 3 to 20 letters, numbers or underscores.', 'err');
+  if (usernameGood === false && $('userHint').classList.contains('bad')) return say(msg, 'That username is taken. Try another.', 'err');
+  if (matric.length < 5) return say(msg, 'Enter your full matric number.', 'err');
+  if (p1.length < 8) return say(msg, 'Password must be at least 8 characters.', 'err');
+  if (p1 !== p2) return say(msg, 'The two passwords don\'t match.', 'err');
+  if (!$('suTerms').checked) return say(msg, 'Tick the box to accept the community rules.', 'err');
+  busy($('suBtn'), true, 'Create account'); say(msg, '');
+  const { data, error } = await sb.auth.signUp({
+    email, password: p1,
+    options: { data: { username, matric_no: matric } }
+  });
+  busy($('suBtn'), false, 'Create account');
+  if (error) return say(msg, niceError(error), 'err');
+  if (!data.session) say(msg, 'Account created. Check your email and tap the confirmation link, then log in.', 'good');
+  /* if a session exists, onAuthStateChange takes the student into the app */
+});
+
+/* ===== Log in ===== */
+$('loginForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('authMsg');
+  const email = $('liEmail').value.trim(), password = $('liPass').value;
+  if (!emailOk(email)) return say(msg, 'Enter a valid email address.', 'err');
+  if (!password) return say(msg, 'Enter your password.', 'err');
+  busy($('liBtn'), true, 'Log in'); say(msg, '');
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  busy($('liBtn'), false, 'Log in');
+  if (error) say(msg, niceError(error), 'err');
+});
+
+/* ===== Forgot password ===== */
+$('forgotForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('authMsg');
+  const email = $('fpEmail').value.trim();
+  if (!emailOk(email)) return say(msg, 'Enter a valid email address.', 'err');
+  busy($('fpBtn'), true, 'Send reset link'); say(msg, '');
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  busy($('fpBtn'), false, 'Send reset link');
+  if (error) say(msg, niceError(error), 'err');
+  else say(msg, 'If that email has an account, a reset link is on its way. Check your inbox and spam.', 'good');
+});
+
+/* ===== Set new password (after tapping the email link) ===== */
+$('resetForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const msg = $('resetMsg');
+  const p1 = $('rpPass').value, p2 = $('rpPass2').value;
+  if (p1.length < 8) return say(msg, 'Password must be at least 8 characters.', 'err');
+  if (p1 !== p2) return say(msg, 'The two passwords don\'t match.', 'err');
+  busy($('rpBtn'), true, 'Save password');
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  busy($('rpBtn'), false, 'Save password');
+  if (error) return say(msg, niceError(error), 'err');
+  recovering = false;
+  history.replaceState(null, '', location.pathname);
+  route((await sb.auth.getSession()).data.session);
+});
+
+/* ===== Tabs ===== */
+function openTab(name){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  ['gossips','market','chats','alerts','me'].forEach(n => $('pg-' + n).classList.toggle('hidden', n !== name));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => openTab(t.dataset.tab)));
+
+/* ===== Log out ===== */
+$('logoutBtn').onclick = async () => { await sb.auth.signOut(); };
+
+/* ===== Route by session ===== */
+async function route(session){
+  if (recovering) return;
+  if (!session){ showView('authView'); return; }
+  const { data: p } = await sb.from('profiles')
+    .select('username,verified,banned').eq('id', session.user.id).maybeSingle();
+  if (p && p.banned){
+    await sb.auth.signOut();
+    showView('authView');
+    say($('authMsg'), 'This account has been suspended. Contact an admin if you think this is a mistake.', 'err');
+    return;
+  }
+  const name = p ? p.username : 'student';
+  $('meName').textContent = '@' + name;
+  $('meAvatar').textContent = name.charAt(0).toUpperCase();
+  $('meEmail').textContent = session.user.email || '';
+  const vb = $('meBadge');
+  vb.textContent = p && p.verified ? 'Verified' : 'Not verified';
+  vb.className = 'vbadge' + (p && p.verified ? '' : ' no');
+  showView('appView');
+  openTab('gossips');
+}
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY'){ recovering = true; showView('resetView'); return; }
+  setTimeout(() => route(session), 0);   /* keeps Supabase from locking up */
+});
+</script>
+</body>
+</html>
