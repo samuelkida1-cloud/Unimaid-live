@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Unimaid Live",
+  "short_name": "Unimaid Live",
+  "description": "The campus feed, marketplace and chat for UNIMAID students.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#061526",
+  "theme_color": "#061526",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
