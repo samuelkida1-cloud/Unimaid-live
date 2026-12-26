@@ -2629,5 +2629,133 @@ document.addEventListener('submit', e => {
   });
 })();
 </script>
+  <style>
+.cm-bar,.cm-stickers{display:flex;gap:8px;margin:0 8px;flex-wrap:wrap}
+.cm-stickers button{font-size:2rem;background:var(--field);border:0;border-radius:12px;padding:6px 10px}
+.bub img,.bub video{display:block;max-width:100%;max-height:300px;border-radius:12px}
+.bub audio{display:block;width:230px;max-width:100%}
+.cm-sticker{display:block;font-size:4rem;line-height:1.2}
+</style>
+<script>
+(function(){
+  const COLS = 'id,sender,body,created_at,media_path,media_type';
+
+  /* ----- showing messages ----- */
+  let queue = [];
+  function paint(box, m){
+    if (!m.media_type) return;
+    box.textContent = '';
+    if (m.media_type === 'sticker'){ box.appendChild(el('span', 'cm-sticker', m.body)); return; }
+    const tag = { image:'img', video:'video', audio:'audio' }[m.media_type];
+    const media = document.createElement(tag);
+    if (tag !== 'img'){ media.controls = true; media.preload = 'metadata'; media.playsInline = true; }
+    else media.alt = 'Photo';
+    box.appendChild(media);
+    sb.storage.from('chat-media').createSignedUrl(m.media_path, 3600).then(r => {
+      if (r.error) box.textContent = 'Could not load this file.';
+      else media.src = r.data.signedUrl;
+    });
+  }
+  const oldBubble = bubble;
+  bubble = function(m){
+    const b = oldBubble(m);
+    const box = el('span'); box.textContent = m.body;
+    b.firstChild.replaceWith(box);
+    if (m.media_type !== undefined) paint(box, m);
+    else {
+      if (!queue.length) setTimeout(async () => {
+        const batch = queue; queue = [];
+        const { data } = await sb.from('messages').select('id,body,media_path,media_type').in('id', batch.map(x => x.id));
+        (data || []).forEach(d => { const q = batch.find(x => x.id === d.id); if (q) paint(q.box, d); });
+      }, 0);
+      queue.push({ id: m.id, box });
+    }
+    return b;
+  };
+
+  /* ----- sending ----- */
+  async function send(conv, type, label, blob){
+    if (!conv) return;
+    let path = null;
+    say($('chErr'), blob ? 'Sending...' : '', 'good');
+    try {
+      if (blob){
+        const mime = blob.type.split(';')[0];
+        const ext = (mime.split('/')[1] || 'bin').replace('quicktime', 'mov');
+        path = conv + '/' + G.uid + '/' + randomName() + '.' + ext;
+        const up = await sb.storage.from('chat-media').upload(path, blob, { contentType: mime });
+        if (up.error) throw up.error;
+      }
+      const { data, error } = await sb.from('messages')
+        .insert({ conversation_id: conv, sender: G.uid, body: label, media_type: type, media_path: path })
+        .select(COLS).single();
+      if (error) throw error;
+      say($('chErr'), '');
+      if (CH.id === conv) addMessage(data);
+    } catch(e){
+      if (path) sb.storage.from('chat-media').remove([path]);
+      say($('chErr'), 'Not sent: ' + (e.message || 'check your connection'), 'err');
+    }
+  }
+
+  /* ----- buttons ----- */
+  const bar = el('div', 'cm-bar'), tray = el('div', 'cm-stickers hidden');
+  const button = (text, fn, box) => {
+    const b = el('button', 'sbtn', text); b.type = 'button'; b.onclick = fn; box.appendChild(b); return b;
+  };
+  const file = document.createElement('input');
+  file.type = 'file'; file.accept = 'image/*,video/*'; file.className = 'hidden';
+  let target = null;
+  button('📷 Photo/Video', () => { target = CH.id; file.click(); }, bar);
+  const mic = button('🎤 Voice note', record, bar);
+  button('😀 Stickers', () => tray.classList.toggle('hidden'), bar);
+  ['😂','😍','😭','🔥','👍','🙏','😎','🤣','💔','🎉','👀','💯'].forEach(s =>
+    button(s, () => { tray.classList.add('hidden'); send(CH.id, 'sticker', s); }, tray).className = '');
+  document.querySelector('.chat-compose').before(tray, bar, file);
+
+  file.onchange = async () => {
+    const f = file.files[0]; file.value = '';
+    if (!f) return;
+    if (f.type.startsWith('video/')){
+      if (f.size > 50 * 1024 * 1024) return say($('chErr'), 'Video must be under 50 MB.', 'err');
+      return send(target, 'video', '🎬 Video', f);
+    }
+    try { send(target, 'image', '📷 Photo', await compressImage(f)); }
+    catch(e){ say($('chErr'), photoErrorMessage(e), 'err'); }
+  };
+
+  /* ----- voice notes: tap to start, tap again to send ----- */
+  let rec = null, cancelled = false, starting = false;
+  async function record(){
+    if (rec){ rec.stop(); return; }
+    if (starting) return;
+    starting = true; cancelled = false;
+    const conv = CH.id;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stop = () => stream.getTracks().forEach(t => t.stop());
+      if (CH.id !== conv){ stop(); return; }
+      const parts = [], r = new MediaRecorder(stream);
+      let timer;
+      r.ondataavailable = e => parts.push(e.data);
+      r.onstop = () => {
+        clearTimeout(timer); stop(); rec = null; mic.textContent = '🎤 Voice note';
+        if (!cancelled) send(conv, 'audio', '🎤 Voice note', new Blob(parts, { type: r.mimeType || 'audio/webm' }));
+      };
+      r.start(); rec = r; mic.textContent = '⏹ Stop and send';
+      timer = setTimeout(() => { if (r.state === 'recording') r.stop(); }, 120000);
+    } catch(e){
+      say($('chErr'), 'Allow microphone access to record.', 'err');
+    } finally { starting = false; }
+  }
+
+  const oldClose = closeChat;
+  closeChat = function(silent){
+    if (rec){ cancelled = true; rec.stop(); }
+    tray.classList.add('hidden');
+    oldClose(silent);
+  };
+})();
+</script>
 </body>
 </html>
