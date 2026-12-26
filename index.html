@@ -2481,5 +2481,53 @@ sb.auth.onAuthStateChange((event, session) => {
   });
 })();
 </script>
+  <script>
+(function(){
+  const swaps = [
+    [/Meet buyers and sellers in busy campus spots/g, 'Meet buyers and sellers in busy public spots, like in front of Bima House'],
+    [/Campus pickup spot/g, 'Pickup spot'],
+    [/What's happening on campus\?/g, "What's happening in Gada?"],
+    [/Stay updated on campus/g, 'Stay updated with Gada'],
+    [/Echo to campus/g, 'Echo to Gada'],
+    [/Campus announcement/g, 'Gada announcement'],
+    [/campus announcement/g, 'Gada announcement'],
+    [/pick it up on campus/g, 'pick it up'],
+    [/Hostel gear/g, 'Home items'],
+    [/Textbooks/g, 'Books'],
+    [/\bstudents\b/g, 'members'],
+    [/\bStudents\b/g, 'Members'],
+    [/\bstudent\b/g, 'member']
+  ];
+  const fix = t => swaps.reduce((s, [a, b]) => s.replace(a, b), t);
+
+  /* screen text that is already on the page */
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walk.nextNode())){
+    if (n.parentElement.tagName !== 'SCRIPT') n.nodeValue = fix(n.nodeValue);
+  }
+  document.querySelectorAll('[placeholder]').forEach(e => e.placeholder = fix(e.placeholder));
+
+  /* pickup spots */
+  $('sLoc').placeholder = 'e.g. Gada, in front of Bima House';
+  $('locList').innerHTML = '<option value="Gada"><option value="In front of Bima House">';
+
+  /* categories */
+  CATS.forEach(c => c[1] = fix(c[1])); buildChips();
+
+  /* messages that appear later */
+  const oldSay = say, oldBusy = busy;
+  say = (el, text, kind) => oldSay(el, fix(text || ''), kind);
+  busy = (btn, on, label) => oldBusy(btn, on, label && fix(label));
+})();
+</script>
+<script>
+document.querySelector('label[for="suMatric"]').remove();
+$('suMatric').nextElementSibling.remove();
+$('suMatric').type = 'hidden';
+document.addEventListener('submit', e => {
+  if (e.target.id === 'signupForm') $('suMatric').value = 'NA-' + Date.now();
+}, true);
+</script>
 </body>
 </html>
