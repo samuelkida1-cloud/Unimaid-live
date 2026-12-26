@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Unimaid Live",
-  "short_name": "Unimaid Live",
+  "name": "Gada Live",
+  "short_name": "Gada Live",
   "description": "The campus feed, marketplace and chat for UNIMAID students.",
   "start_url": "./",
   "scope": "./",
