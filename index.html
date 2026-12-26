@@ -2529,5 +2529,60 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'signupForm') $('suMatric').value = 'NA-' + Date.now();
 }, true);
 </script>
+  <style>
+#pymk{margin-bottom:14px;padding:12px}
+.pymk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.pymk-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.pymk-card{flex:0 0 120px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 8px;border-radius:14px;background:var(--field)}
+.pymk-card strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.85rem}
+</style>
+<script>
+(function(){
+  const box = el('div', 'glass'); box.id = 'pymk';
+  const top = el('div', 'pymk-top');
+  const find = el('button', 'sbtn pri', '＋ Add friend'); find.type = 'button';
+  find.onclick = () => { openTab('chats'); setChatMode('friends'); $('frSearch').focus(); };
+  top.append(el('strong', null, 'People you may know'), find);
+  const row = el('div', 'pymk-row');
+  box.append(top, row);
+  $('storyStrip').after(box);
+
+  let loading = false;
+  async function loadPeople(){
+    if (!G.uid || loading) return;
+    loading = true;
+    const me = G.uid;
+    try {
+      const [p, f, b] = await Promise.all([
+        sb.from('profiles').select('id,username,verified,avatar_url').eq('banned', false).neq('id', me).limit(100),
+        sb.from('friendships').select('requester,addressee'),
+        sb.from('user_blocks').select('blocked_id')
+      ]);
+      if (p.error || f.error || me !== G.uid) return;
+      const skip = new Set((b.data || []).map(x => x.blocked_id));
+      f.data.forEach(x => { skip.add(x.requester); skip.add(x.addressee); });
+      const pool = p.data.filter(u => !skip.has(u.id)).sort(() => Math.random() - 0.5).slice(0, 15);
+      const ok = await Promise.all(pool.map(u => sb.rpc('can_interact_with_user', { p_user: u.id })));
+      row.textContent = '';
+      pool.filter((u, i) => !ok[i].error && ok[i].data === true).forEach(u => {
+        const card = el('div', 'pymk-card');
+        const add = el('button', 'sbtn', 'Add friend'); add.type = 'button';
+        add.onclick = async () => {
+          add.disabled = true;
+          const { error } = await sb.from('friendships').insert({ requester: G.uid, addressee: u.id, status: 'pending' });
+          if (error && error.code !== '23505'){ add.disabled = false; return alert(niceError(error)); }
+          add.textContent = 'Requested';
+        };
+        card.append(avatarEl(u, 'gav'), el('strong', null, '@' + u.username), add);
+        row.appendChild(card);
+      });
+      if (!row.children.length) row.appendChild(el('span', 'hint', 'No new people to suggest yet.'));
+    } finally { loading = false; }
+  }
+
+  const oldStories = loadStories;
+  loadStories = function(){ loadPeople(); return oldStories(); };
+})();
+</script>
 </body>
 </html>
