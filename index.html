@@ -2630,11 +2630,23 @@ document.addEventListener('submit', e => {
 })();
 </script>
   <style>
-.cm-bar,.cm-stickers{display:flex;gap:8px;margin:0 8px;flex-wrap:wrap}
+.chat-compose{align-items:flex-end;gap:6px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.cm-pill{flex:1;min-width:0;display:flex;align-items:flex-end;border-radius:26px;background:var(--glass-strong);border:1px solid var(--edge);padding:2px 4px}
+.cm-pill textarea{border:0!important;background:transparent!important}
+.cm-ic{width:40px;height:44px;border:0;background:none;font-size:1.3rem;flex:none}
+.chat-compose .cm-round,.chat-compose #chSend{width:50px;height:50px;flex:none;border:0;border-radius:50%;padding:0;margin:0;font-size:1.3rem;background:var(--green);color:#fff;touch-action:manipulation}
+.cm-rec{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:50px;padding:0 10px;border-radius:26px;background:var(--glass-strong);border:1px solid var(--edge)}
+.cm-wave{flex:1;min-width:0;height:34px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden}
+.cm-wave i{flex:0 0 3px;border-radius:2px;background:var(--flame)}
+.cm-voice{display:flex;align-items:center;gap:8px;width:230px;max-width:100%}
+.cm-voice button{width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.25);color:inherit;flex:none}
+.cm-voice .cm-wave{justify-content:space-between}
+.cm-voice .cm-wave i{background:currentColor;opacity:.35}.cm-voice .cm-wave i.on{opacity:1}
+.cm-stickers{display:flex;gap:8px;margin:0 8px;flex-wrap:wrap}
 .cm-stickers button{font-size:2rem;background:var(--field);border:0;border-radius:12px;padding:6px 10px}
 .bub img,.bub video{display:block;max-width:100%;max-height:300px;border-radius:12px}
-.bub audio{display:block;width:230px;max-width:100%}
 .cm-sticker{display:block;font-size:4rem;line-height:1.2}
+#chTyping{font-size:.8rem;color:var(--ok);font-weight:600}
 </style>
 <script>
 (function(){
@@ -2646,7 +2658,8 @@ document.addEventListener('submit', e => {
     if (!m.media_type) return;
     box.textContent = '';
     if (m.media_type === 'sticker'){ box.appendChild(el('span', 'cm-sticker', m.body)); return; }
-    const tag = { image:'img', video:'video', audio:'audio' }[m.media_type];
+    if (m.media_type === 'audio') return voice(box, m);
+    const tag = m.media_type === 'video' ? 'video' : 'img';
     const media = document.createElement(tag);
     if (tag !== 'img'){ media.controls = true; media.preload = 'metadata'; media.playsInline = true; }
     else media.alt = 'Photo';
@@ -2655,6 +2668,33 @@ document.addEventListener('submit', e => {
       if (r.error) box.textContent = 'Could not load this file.';
       else media.src = r.data.signedUrl;
     });
+  }
+  const clock = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+  function voice(box, m){
+    const total = (m.body.match(/(\d+):(\d\d)/) || []).slice(1).reduce((a, x) => a * 60 + Number(x), 0);
+    const row = el('div', 'cm-voice'), play = el('button', null, '▶'), wave = el('div', 'cm-wave');
+    const time = el('small', null, total ? clock(total) : '🎤');
+    play.type = 'button'; play.setAttribute('aria-label', 'Play voice note');
+    let seed = 0; for (const c of String(m.id)) seed = (seed * 31 + c.charCodeAt(0)) % 9973;
+    for (let i = 0; i < 28; i++){
+      const bar = el('i'); seed = (seed * 137 + 11) % 9973; bar.style.height = (6 + seed % 24) + 'px'; wave.appendChild(bar);
+    }
+    const audio = new Audio();
+    const fill = f => [...wave.children].forEach((b, i) => b.classList.toggle('on', i < f * 28));
+    play.onclick = async () => {
+      if (!audio.paused) return audio.pause();
+      if (!audio.src){
+        const r = await sb.storage.from('chat-media').createSignedUrl(m.media_path, 3600);
+        if (r.error){ time.textContent = 'Error'; return; }
+        audio.src = r.data.signedUrl;
+      }
+      audio.play().catch(() => { time.textContent = 'Error'; });
+    };
+    audio.onplay = () => play.textContent = '❚❚';
+    audio.onpause = () => play.textContent = '▶';
+    audio.ontimeupdate = () => { if (total) fill(audio.currentTime / total); };
+    audio.onended = () => fill(0);
+    row.append(play, wave, time); box.appendChild(row);
   }
   const oldBubble = bubble;
   bubble = function(m){
@@ -2698,20 +2738,59 @@ document.addEventListener('submit', e => {
     }
   }
 
-  /* ----- buttons ----- */
-  const bar = el('div', 'cm-bar'), tray = el('div', 'cm-stickers hidden');
-  const button = (text, fn, box) => {
-    const b = el('button', 'sbtn', text); b.type = 'button'; b.onclick = fn; box.appendChild(b); return b;
+  /* ----- message bar ----- */
+  const compose = document.querySelector('.chat-compose'), input = $('chInput'), sendBtn = $('chSend');
+  const tray = el('div', 'cm-stickers hidden');
+  const button = (text, label, cls, fn) => {
+    const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; b.setAttribute('aria-label', label); return b;
   };
   const file = document.createElement('input');
   file.type = 'file'; file.accept = 'image/*,video/*'; file.className = 'hidden';
   let target = null;
-  button('📷 Photo/Video', () => { target = CH.id; file.click(); }, bar);
-  const mic = button('🎤 Voice note', record, bar);
-  button('😀 Stickers', () => tray.classList.toggle('hidden'), bar);
+  const pill = el('div', 'cm-pill');
+  pill.append(button('😀', 'Stickers', 'cm-ic', () => tray.classList.toggle('hidden')), input,
+    button('📎', 'Send photo or video', 'cm-ic', () => { target = CH.id; file.click(); }));
+  const mic = button('🎤', 'Record voice note', 'cm-round', record);
+  compose.append(pill, sendBtn, mic);
+  sendBtn.textContent = '➤'; sendBtn.setAttribute('aria-label', 'Send');
   ['😂','😍','😭','🔥','👍','🙏','😎','🤣','💔','🎉','👀','💯'].forEach(s =>
-    button(s, () => { tray.classList.add('hidden'); send(CH.id, 'sticker', s); }, tray).className = '');
-  document.querySelector('.chat-compose').before(tray, bar, file);
+    tray.appendChild(button(s, 'Send ' + s, '', () => { tray.classList.add('hidden'); send(CH.id, 'sticker', s); })));
+  compose.before(tray, file);
+  function sync(){
+    const typed = !!input.value.trim();
+    sendBtn.classList.toggle('hidden', !typed); mic.classList.toggle('hidden', typed);
+  }
+  const oldSend = sendChat;
+  sendChat = async function(){ await oldSend(); sync(); };
+  sendBtn.onclick = () => sendChat();
+
+  /* ----- typing indicator ----- */
+  const typing = el('span', 'hidden', 'typing…'); typing.id = 'chTyping';
+  $('chName').after(typing);
+  let room = null, hideTimer, lastSent = 0;
+  const showTyping = on => { typing.classList.toggle('hidden', !on); $('chAbout').classList.toggle('hidden', on); };
+  function leave(){ clearTimeout(hideTimer); showTyping(false); if (room){ sb.removeChannel(room); room = null; } }
+  const oldOpen = openChat;
+  openChat = function(id, other, about){
+    leave();
+    const done = oldOpen(id, other, about);
+    sync(); lastSent = 0;
+    room = sb.channel('typing-' + id).on('broadcast', { event:'typing' }, m => {
+      if (m.payload.user === G.uid) return;
+      showTyping(true); clearTimeout(hideTimer); hideTimer = setTimeout(() => showTyping(false), 3000);
+    }).subscribe();
+    return done;
+  };
+  input.addEventListener('input', () => {
+    sync();
+    if (room && input.value && Date.now() - lastSent > 1500){
+      lastSent = Date.now();
+      room.send({ type:'broadcast', event:'typing', payload:{ user: G.uid } });
+    }
+  });
+  const oldAdd = addMessage;
+  addMessage = function(m){ if (m.sender !== G.uid) showTyping(false); oldAdd(m); };
+  sync();
 
   file.onchange = async () => {
     const f = file.files[0]; file.value = '';
@@ -2724,11 +2803,10 @@ document.addEventListener('submit', e => {
     catch(e){ say($('chErr'), photoErrorMessage(e), 'err'); }
   };
 
-  /* ----- voice notes: tap to start, tap again to send ----- */
+  /* ----- voice notes with a live sound wave ----- */
   let rec = null, cancelled = false, starting = false;
   async function record(){
-    if (rec){ rec.stop(); return; }
-    if (starting) return;
+    if (rec || starting) return;
     starting = true; cancelled = false;
     const conv = CH.id;
     try {
@@ -2736,14 +2814,34 @@ document.addEventListener('submit', e => {
       const stop = () => stream.getTracks().forEach(t => t.stop());
       if (CH.id !== conv){ stop(); return; }
       const parts = [], r = new MediaRecorder(stream);
-      let timer;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume();
+      const meter = ctx.createAnalyser(); meter.fftSize = 256;
+      ctx.createMediaStreamSource(stream).connect(meter);
+      const samples = new Uint8Array(meter.fftSize);
+      const panel = el('div', 'cm-rec'), time = el('small', null, '0:00'), wave = el('div', 'cm-wave');
+      const trash = button('🗑️', 'Cancel recording', 'cm-ic', () => { cancelled = true; r.stop(); });
+      const done = button('➤', 'Send voice note', 'cm-round', () => r.stop());
+      panel.append(trash, el('span', null, '🔴'), time, wave);
+      let timer, began, secs = 0;
       r.ondataavailable = e => parts.push(e.data);
       r.onstop = () => {
-        clearTimeout(timer); stop(); rec = null; mic.textContent = '🎤 Voice note';
-        if (!cancelled) send(conv, 'audio', '🎤 Voice note', new Blob(parts, { type: r.mimeType || 'audio/webm' }));
+        clearInterval(timer); stop(); ctx.close(); rec = null;
+        panel.remove(); done.remove(); pill.classList.remove('hidden'); sync();
+        if (!cancelled) send(conv, 'audio', '🎤 Voice note (' + clock(Math.max(1, secs)) + ')',
+          new Blob(parts, { type: r.mimeType || 'audio/webm' }));
       };
-      r.start(); rec = r; mic.textContent = '⏹ Stop and send';
-      timer = setTimeout(() => { if (r.state === 'recording') r.stop(); }, 120000);
+      r.start(); rec = r; began = Date.now();
+      pill.classList.add('hidden'); mic.classList.add('hidden'); sendBtn.classList.add('hidden');
+      compose.append(panel, done);
+      timer = setInterval(() => {
+        meter.getByteTimeDomainData(samples);
+        const peak = samples.reduce((max, v) => Math.max(max, Math.abs(v - 128)), 0);
+        const bar = el('i'); bar.style.height = Math.min(32, 4 + peak / 2) + 'px'; wave.appendChild(bar);
+        if (wave.children.length > 60) wave.firstChild.remove();
+        secs = Math.round((Date.now() - began) / 1000); time.textContent = clock(secs);
+        if (secs >= 120 && r.state === 'recording') r.stop();
+      }, 100);
     } catch(e){
       say($('chErr'), 'Allow microphone access to record.', 'err');
     } finally { starting = false; }
@@ -2752,7 +2850,7 @@ document.addEventListener('submit', e => {
   const oldClose = closeChat;
   closeChat = function(silent){
     if (rec){ cancelled = true; rec.stop(); }
-    tray.classList.add('hidden');
+    tray.classList.add('hidden'); leave();
     oldClose(silent);
   };
 })();
