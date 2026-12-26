@@ -2415,5 +2415,71 @@ sb.auth.onAuthStateChange((event, session) => {
   setTimeout(() => route(session), 0);   /* keeps Supabase from locking up */
 });
 </script>
+  <!-- ===== GADA LIVE UPDATE: paste just above </body> ===== -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&display=swap">
+<style>
+.brand h1 .gada-g,.topline strong .gada-g,.gada-g{font-family:"Rubik Wet Paint",fantasy;color:var(--flame);font-size:1.6em;font-weight:400;line-height:1;margin-right:.02em}
+#storyDelete{display:none!important}
+</style>
+<script>
+(function(){
+  /* 1. New name */
+  const name = '<span class="gada-g">G</span>ada <span>Live</span>';
+  document.querySelector('#authView .brand h1').innerHTML = name;
+  document.querySelector('.topline strong').innerHTML = name;
+  document.title = 'Gada Live';
+  document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'Gada Live';
+  document.querySelector('.install-copy strong').textContent = 'Install Gada Live';
+  $('installBanner').setAttribute('aria-label', 'Install Gada Live');
+  document.querySelector('.install-mark').innerHTML = '<span class="gada-g" style="color:#fff">G</span>';
+  $('installHelpTitle').textContent = 'Add Gada Live to your iPhone';
+  const p = document.querySelector('#notificationOnboard p');
+  p.textContent = p.textContent.replace('Unimaid Live', 'Gada Live');
+
+  /* 2. Three dots for deleting listings */
+  const openListingOld = openListing;
+  openListing = function(l){
+    openListingOld(l);
+    const old = $('lDots'); if (old) old.remove();
+    if (l.seller !== G.uid) return;
+    $('lActions').querySelectorAll('button').forEach(b => { if (b.textContent === 'Delete listing') b.remove(); });
+    const d = dotsMenu([{ label:'Delete', danger:true, onClick:() => deleteListing(l) }]);
+    d.id = 'lDots'; d.style.marginLeft = 'auto';
+    $('lClose').before(d);
+  };
+
+  /* 3. Three dots for deleting stories */
+  const del = $('storyDelete');
+  const sd = dotsMenu([{ label:'Delete', danger:true, onClick:() => del.click() }]);
+  sd.style.marginLeft = 'auto';
+  $('storyViewClose').before(sd);
+  const sync = () => { sd.style.display = del.classList.contains('hidden') ? 'none' : ''; };
+  new MutationObserver(sync).observe(del, { attributes:true, attributeFilter:['class'] });
+  sync();
+
+  /* 4. Profile picture upload (replaces the old handler) */
+  const input = $('meFile').cloneNode();
+  $('meFile').replaceWith(input);
+  input.addEventListener('change', async () => {
+    const f = input.files[0], msg = $('meMsg');
+    if (!f) return;
+    say(msg, 'Uploading your picture...', 'good');
+    try {
+      const blob = await avatarBlob(f);
+      const path = G.uid + '/' + Date.now() + extFor(blob.type);
+      const up = await sb.storage.from('avatars').upload(path, blob, { contentType: blob.type });
+      if (up.error) throw up.error;
+      const url = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const { error } = await sb.rpc('set_my_avatar', { p_url: url });
+      if (error) throw error;
+      G.me.avatar_url = url; paintMeAvatar();
+      say(msg, 'Profile picture updated.', 'good');
+    } catch(e){
+      say(msg, 'Upload failed: ' + (e.message || 'unknown error'), 'err');
+    }
+    input.value = '';
+  });
+})();
+</script>
 </body>
 </html>
