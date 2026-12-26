@@ -2584,5 +2584,50 @@ document.addEventListener('submit', e => {
   loadStories = function(){ loadPeople(); return oldStories(); };
 })();
 </script>
+  <script>
+(function(){
+  let trail = [], goingBack = false, leaving = false;
+
+  /* remember which tabs you visited */
+  const oldOpenTab = openTab;
+  openTab = function(name){
+    if (!goingBack && name !== currentTab) trail.push(currentTab);
+    if (name === 'gossips') trail = [];
+    oldOpenTab(name);
+  };
+
+  /* keep one spare history step for the back button to use */
+  function guard(){
+    if (!history.state || !history.state.gada) history.pushState({ gada: true }, '');
+  }
+  document.addEventListener('click', e => {
+    if (e.isTrusted && G.uid){ leaving = false; guard(); }
+  }, true);
+
+  /* topmost screen first: [screen, its close button] */
+  const layers = [
+    ['installHelp','installHelpClose'], ['notificationOnboard','notificationOnboardLater'],
+    ['rSheet','rClose'], ['cSheet','cClose'], ['lSheet','lClose'], ['sSheet','sClose'],
+    ['pSheet','pClose'], ['aSheet','aClose'], ['storyViewSheet','storyViewClose'],
+    ['storyCreateSheet','storyCreateClose'], ['echoSheet','echoClose'], ['sheet','sheetClose'],
+    ['adminSheet','adminClose'], ['chatView','chBack']
+  ];
+
+  window.addEventListener('popstate', () => {
+    if (leaving) return;
+    if (!G.uid){ history.back(); return; }
+    const open = layers.find(l => !$(l[0]).classList.contains('hidden'));
+    if (open){ $(open[1]).click(); guard(); return; }
+    if (currentTab !== 'gossips'){
+      goingBack = true;
+      openTab(trail.pop() || 'gossips');
+      goingBack = false;
+      guard(); return;
+    }
+    if (confirm('Do you want to exit the app?')){ leaving = true; history.back(); }
+    else guard();
+  });
+})();
+</script>
 </body>
 </html>
